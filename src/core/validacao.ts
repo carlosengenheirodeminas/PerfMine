@@ -1,0 +1,109 @@
+import type { Furo, ParametrosFogo } from './tipos';
+import { normalizarNome, profundidadeObjetiva } from './furos';
+
+export type CodigoProblema =
+  | 'nome_vazio' | 'nome_repetido' | 'numero_invalido' | 'fora_utm'
+  | 'profundidade_nao_positiva' | 'nome_fora_padrao' | 'furo_isolado';
+
+export interface Problema {
+  nivel: 'erro' | 'aviso';
+  codigo: CodigoProblema;
+  linha: number; // 1-based
+  furo?: string;
+  mensagem: string;
+}
+
+const LESTE_MIN = 166_000;
+const LESTE_MAX = 834_000;
+const NORTE_MIN = 0;
+const NORTE_MAX = 10_000_000;
+const PADROES_NOME = [/^\d+$/, /^E\d+$/, /^RC\d+$/, /^RB\d+$/, /^A\d+$/];
+
+const fmt = (n: number) => n.toLocaleString('pt-BR');
+
+export function validarFuros(furos: Furo[], fogo: ParametrosFogo): Problema[] {
+  const problemas: Problema[] = [];
+  const primeiraLinha = new Map<string, number>();
+  const validos: { linha: number; norte: number; leste: number }[] = [];
+
+  furos.forEach((f, i) => {
+    const linha = i + 1;
+    const nome = normalizarNome(f.nome);
+
+    if (nome === '') {
+      problemas.push({
+        nivel: 'erro', codigo: 'nome_vazio', linha,
+        mensagem: `Linha ${linha} sem nome de furo. Informe o nome ou apague a linha.`,
+      });
+    } else {
+      const primeira = primeiraLinha.get(nome);
+      if (primeira === undefined) {
+        primeiraLinha.set(nome, linha);
+      } else {
+        problemas.push({
+          nivel: 'erro', codigo: 'nome_repetido', linha, furo: nome,
+          mensagem: `Furo ${nome} repetido nas linhas ${primeira} e ${linha}. Renomeie ou apague uma das linhas.`,
+        });
+      }
+      if (!PADROES_NOME.some((p) => p.test(nome))) {
+        problemas.push({
+          nivel: 'aviso', codigo: 'nome_fora_padrao', linha, furo: nome,
+          mensagem: `Furo ${nome} fora do padrão de nomes (número, E, RC, RB ou A seguidos de número). Confira se o nome está correto.`,
+        });
+      }
+    }
+
+    const invalidos = [
+      ['Norte', f.norte], ['Leste', f.leste], ['Cota', f.cota],
+    ].filter(([, v]) => !Number.isFinite(v)).map(([c]) => c as string);
+    if (invalidos.length > 0) {
+      problemas.push({
+        nivel: 'erro', codigo: 'numero_invalido', linha, furo: nome || undefined,
+        mensagem: `Linha ${linha}: ${invalidos.join(', ')} não é número válido. Digite apenas números, com vírgula decimal.`,
+      });
+      return;
+    }
+
+    validos.push({ linha, norte: f.norte, leste: f.leste });
+    const rotulo = nome || `da linha ${linha}`;
+
+    if (f.leste < LESTE_MIN || f.leste > LESTE_MAX || f.norte < NORTE_MIN || f.norte > NORTE_MAX) {
+      problemas.push({
+        nivel: 'erro', codigo: 'fora_utm', linha, furo: nome || undefined,
+        mensagem: `Furo ${rotulo} fora da faixa UTM Sul (Leste ${fmt(LESTE_MIN)} a ${fmt(LESTE_MAX)}, Norte 0 a ${fmt(NORTE_MAX)}). Corrija Norte e Leste.`,
+      });
+    }
+
+    if (profundidadeObjetiva(f, fogo) <= 0) {
+      problemas.push({
+        nivel: 'erro', codigo: 'profundidade_nao_positiva', linha, furo: nome || undefined,
+        mensagem: `Furo ${rotulo} com profundidade objetiva menor ou igual a zero. Confira a cota do furo e a cota objetiva.`,
+      });
+    }
+  });
+
+  if (validos.length >= 2) {
+    const limite = 5 * Math.max(fogo.malha.afastamento, fogo.malha.espacamento);
+    for (const a of validos) {
+      let menor = Infinity;
+      for (const b of validos) {
+        if (b === a) continue;
+        menor = Math.min(menor, Math.hypot(a.norte - b.norte, a.leste - b.leste));
+      }
+      if (menor > limite) {
+        const f = furos[a.linha - 1];
+        const nome = normalizarNome(f.nome);
+        problemas.push({
+          nivel: 'aviso', codigo: 'furo_isolado', linha: a.linha, furo: nome || undefined,
+          mensagem: `Furo ${nome || `da linha ${a.linha}`} a ${fmt(menor)} m do furo mais próximo (limite ${fmt(limite)} m). Confira Norte e Leste.`,
+        });
+      }
+    }
+  }
+
+  return problemas.sort((x, y) => x.linha - y.linha);
+}
+
+export function temErroCritico(p: Problema[]): boolean {
+  return p.some((x) => x.nivel === 'erro');
+}
