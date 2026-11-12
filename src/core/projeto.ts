@@ -3,7 +3,7 @@ import type { Projeto } from './tipos';
 
 export const EXTENSAO_PROJETO = 'perf';
 
-export type CodigoErroProjeto = 'versao_futura' | 'corrompido';
+export type CodigoErroProjeto = 'versao_futura' | 'corrompido' | 'invalido';
 
 export class ErroProjeto extends Error {
   readonly codigo: CodigoErroProjeto;
@@ -102,9 +102,43 @@ export function novoProjeto(): Projeto {
   };
 }
 
+const ROTULO_CAMPO_FOGO: Record<string, string> = {
+  cotaObjetiva: 'Cota objetiva',
+  alturaBanco: 'Altura do banco',
+  tolerancia: 'Tolerância',
+  'malha.afastamento': 'Afastamento',
+  'malha.espacamento': 'Espaçamento',
+  'producao.diametroPol': 'Diâmetro (produção)',
+  'producao.subfuracao': 'Subfuração (produção)',
+  'amortecimento.diametroPol': 'Diâmetro (amortecimento)',
+  'amortecimento.subfuracao': 'Subfuração (amortecimento)',
+  'amortecimento.espacamento': 'Espaçamento (amortecimento)',
+};
+const ROTULO_CAMPO_FURO: Record<string, string> = {
+  norte: 'Norte', leste: 'Leste', cota: 'Cota', perf: 'Perf.', desmonte: 'Desmonte',
+};
+
+function mensagemInvalido(p: Projeto, caminho: PropertyKey[]): string {
+  const prefixo = 'Não foi possível salvar: ';
+  const sufixo = ' e salve de novo.';
+  const [raiz, a, b] = caminho;
+  if (raiz === 'fogo' && typeof a === 'string') {
+    const chave = typeof b === 'string' ? `${a}.${b}` : a;
+    const rotulo = ROTULO_CAMPO_FOGO[chave];
+    if (rotulo) return `${prefixo}o campo ${rotulo} não tem um número válido. Corrija o valor nos Dados do fogo${sufixo}`;
+  }
+  if (raiz === 'furos' && typeof a === 'number' && typeof b === 'string' && ROTULO_CAMPO_FURO[b]) {
+    const nome = p.furos[a]?.nome ?? '';
+    return `${prefixo}o furo ${nome} (linha ${a + 1}) tem ${ROTULO_CAMPO_FURO[b]} inválido. Corrija o valor${sufixo}`;
+  }
+  return `${prefixo}valor inválido em ${caminho.map(String).join('.')}. Corrija o valor${sufixo}`;
+}
+
 /** Passa pelo schema antes de gravar: chaves desconhecidas (valores derivados) são descartadas. */
 export function serializarProjeto(p: Projeto): string {
-  return JSON.stringify(esquemaProjeto.parse(p), null, 2);
+  const r = esquemaProjeto.safeParse(p);
+  if (!r.success) throw new ErroProjeto('invalido', mensagemInvalido(p, r.error.issues[0].path));
+  return JSON.stringify(r.data, null, 2);
 }
 
 export function lerProjeto(texto: string): Projeto {

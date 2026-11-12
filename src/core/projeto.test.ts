@@ -157,3 +157,38 @@ describe('ErroProjeto', () => {
     expect(e.message).toBe('x');
   });
 });
+
+describe('serializarProjeto com valor inválido', () => {
+  it('campo do fogo inválido gera ErroProjeto "invalido" nomeando o campo', () => {
+    const p = projetoCompleto();
+    p.fogo.cotaObjetiva = NaN;
+    try {
+      serializarProjeto(p);
+      expect.unreachable();
+    } catch (e) {
+      expect(e).toBeInstanceOf(ErroProjeto);
+      expect((e as ErroProjeto).codigo).toBe('invalido');
+      expect((e as ErroProjeto).message).toContain('Cota objetiva');
+    }
+  });
+
+  it('medição inválida de um furo nomeia o furo, a linha e o campo', () => {
+    const p = projetoCompleto();
+    p.furos[2] = { ...p.furos[2], perf: Infinity };
+    try {
+      serializarProjeto(p);
+      expect.unreachable();
+    } catch (e) {
+      expect(e).toBeInstanceOf(ErroProjeto);
+      expect((e as ErroProjeto).codigo).toBe('invalido');
+      expect((e as ErroProjeto).message).toContain(`furo ${p.furos[2].nome} (linha 3)`);
+      expect((e as ErroProjeto).message).toContain('Perf.');
+    }
+  });
+
+  it('outro campo cai na mensagem genérica com o caminho', () => {
+    const p = projetoCompleto();
+    p.croqui.escalaFonte = NaN;
+    expect(() => serializarProjeto(p)).toThrow(/croqui\.escalaFonte/);
+  });
+});
