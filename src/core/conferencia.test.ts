@@ -12,6 +12,8 @@ describe('conferirFuro', () => {
     [11.4, 11.2, 'ok'],
     [null, 10.2, 'raso'],
     [10.5, null, 'ok'],
+    [null, 0, 'nao_perfurado'],
+    [11.2, 0, 'fechado'],
   ];
 
   it.each(casos)('objetiva 11,0: perf %s, desmonte %s => %s', (perf, desmonte, esperado) => {

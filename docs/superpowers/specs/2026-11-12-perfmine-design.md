@@ -161,7 +161,7 @@ Para cada furo com objetiva `o`, perfuração `p` e desmonte `d`, e tolerância 
 | Prioridade | Condição | Status | Cor |
 |---|---|---|---|
 | 1 | `p` e `d` vazios | Não medido | cinza |
-| 2 | `p = 0` | Não perfurado | vermelho |
+| 2 | `p = 0`, ou `p` vazio e `d = 0` | Não perfurado | vermelho |
 | 3 | `p` e `d` presentes e `d < p − t` | Fechado/assoreado | roxo |
 | 4 | valor de referência < `o − t` | Raso | amarelo |
 | 5 | valor de referência > `o + t` | Profundo | laranja |

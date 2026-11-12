@@ -41,7 +41,7 @@ export function conferirFuro(
   });
 
   if (p === null && d === null) return resultado('nao_medido');
-  if (p === 0) return resultado('nao_perfurado');
+  if (p === 0 || (p === null && d === 0)) return resultado('nao_perfurado');
   if (desvioDesmontePerf !== null && desvioDesmontePerf < -tolerancia) return resultado('fechado');
 
   // Referência: desmonte, se preenchido; senão a perfuração. Um dos dois existe aqui.
