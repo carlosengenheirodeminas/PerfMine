@@ -1,0 +1,272 @@
+{
+  "descricao": "Fogo fictício 1234 — valores esperados recalculados pelas fórmulas originais da planilha Croqui de Perfuração.xlsm (LibreOffice). Gabarito dos testes do núcleo de cálculo.",
+  "fogo": {
+    "numero": 1234,
+    "poligono": "RF - 07",
+    "dataMarcacao": "2026-11-12",
+    "cotaObjetiva": 302.0,
+    "alturaBanco": 10.0,
+    "malha": {
+      "afastamento": 4.0,
+      "espacamento": 4.5
+    },
+    "producao": {
+      "diametroPol": 3.5,
+      "subfuracao": 1.0
+    },
+    "amortecimento": {
+      "diametroPol": 3.0,
+      "subfuracao": 0.5,
+      "espacamento": 2.0
+    },
+    "fusoEpsg": 31981
+  },
+  "furos": [
+    {
+      "furo": "1",
+      "norte": 8273100,
+      "leste": 600200,
+      "cota": 311.85,
+      "profundidadeObjetivaExcel": 10.9
+    },
+    {
+      "furo": "2",
+      "norte": 8273100,
+      "leste": 600204.5,
+      "cota": 311.61,
+      "profundidadeObjetivaExcel": 10.6
+    },
+    {
+      "furo": "3",
+      "norte": 8273100,
+      "leste": 600209,
+      "cota": 312.31,
+      "profundidadeObjetivaExcel": 11.3
+    },
+    {
+      "furo": "4",
+      "norte": 8273100,
+      "leste": 600213.5,
+      "cota": 311.5,
+      "profundidadeObjetivaExcel": 10.5
+    },
+    {
+      "furo": "5",
+      "norte": 8273100,
+      "leste": 600218,
+      "cota": 312.15,
+      "profundidadeObjetivaExcel": 11.2
+    },
+    {
+      "furo": "6",
+      "norte": 8273100,
+      "leste": 600222.5,
+      "cota": 311.91,
+      "profundidadeObjetivaExcel": 10.9
+    },
+    {
+      "furo": "7",
+      "norte": 8273104,
+      "leste": 600202.25,
+      "cota": 311.48,
+      "profundidadeObjetivaExcel": 10.5
+    },
+    {
+      "furo": "8",
+      "norte": 8273104,
+      "leste": 600206.75,
+      "cota": 312.11,
+      "profundidadeObjetivaExcel": 11.1
+    },
+    {
+      "furo": "9",
+      "norte": 8273104,
+      "leste": 600211.25,
+      "cota": 311.45,
+      "profundidadeObjetivaExcel": 10.5
+    },
+    {
+      "furo": "10",
+      "norte": 8273104,
+      "leste": 600215.75,
+      "cota": 312.01,
+      "profundidadeObjetivaExcel": 11
+    },
+    {
+      "furo": "11",
+      "norte": 8273104,
+      "leste": 600220.25,
+      "cota": 311.5,
+      "profundidadeObjetivaExcel": 10.5
+    },
+    {
+      "furo": "12",
+      "norte": 8273104,
+      "leste": 600224.75,
+      "cota": 311.53,
+      "profundidadeObjetivaExcel": 10.5
+    },
+    {
+      "furo": "13",
+      "norte": 8273108,
+      "leste": 600200,
+      "cota": 311.99,
+      "profundidadeObjetivaExcel": 11
+    },
+    {
+      "furo": "14",
+      "norte": 8273108,
+      "leste": 600204.5,
+      "cota": 312.56,
+      "profundidadeObjetivaExcel": 11.6
+    },
+    {
+      "furo": "15",
+      "norte": 8273108,
+      "leste": 600209,
+      "cota": 311.57,
+      "profundidadeObjetivaExcel": 10.6
+    },
+    {
+      "furo": "16",
+      "norte": 8273108,
+      "leste": 600213.5,
+      "cota": 311.71,
+      "profundidadeObjetivaExcel": 10.7
+    },
+    {
+      "furo": "17",
+      "norte": 8273108,
+      "leste": 600218,
+      "cota": 312.28,
+      "profundidadeObjetivaExcel": 11.3
+    },
+    {
+      "furo": "18",
+      "norte": 8273108,
+      "leste": 600222.5,
+      "cota": 312.73,
+      "profundidadeObjetivaExcel": 11.7
+    },
+    {
+      "furo": "19",
+      "norte": 8273112,
+      "leste": 600202.25,
+      "cota": 312.21,
+      "profundidadeObjetivaExcel": 11.2
+    },
+    {
+      "furo": "20",
+      "norte": 8273112,
+      "leste": 600206.75,
+      "cota": 311.96,
+      "profundidadeObjetivaExcel": 11
+    },
+    {
+      "furo": "21",
+      "norte": 8273112,
+      "leste": 600211.25,
+      "cota": 312.77,
+      "profundidadeObjetivaExcel": 11.8
+    },
+    {
+      "furo": "22",
+      "norte": 8273112,
+      "leste": 600215.75,
+      "cota": 311.47,
+      "profundidadeObjetivaExcel": 10.5
+    },
+    {
+      "furo": "23",
+      "norte": 8273112,
+      "leste": 600220.25,
+      "cota": 312.6,
+      "profundidadeObjetivaExcel": 11.6
+    },
+    {
+      "furo": "24",
+      "norte": 8273112,
+      "leste": 600224.75,
+      "cota": 311.81,
+      "profundidadeObjetivaExcel": 10.8
+    },
+    {
+      "furo": "E1",
+      "norte": 8273106,
+      "leste": 600211.25,
+      "cota": 312.4,
+      "profundidadeObjetivaExcel": 11.4
+    },
+    {
+      "furo": "E2",
+      "norte": 8273106,
+      "leste": 600215.75,
+      "cota": 312.1,
+      "profundidadeObjetivaExcel": 11.1
+    },
+    {
+      "furo": "RC1",
+      "norte": 8273116,
+      "leste": 600204.5,
+      "cota": 313.6,
+      "profundidadeObjetivaExcel": 1.6
+    },
+    {
+      "furo": "RC2",
+      "norte": 8273116,
+      "leste": 600213.5,
+      "cota": 313.2,
+      "profundidadeObjetivaExcel": 1.2
+    },
+    {
+      "furo": "RB1",
+      "norte": 8273096,
+      "leste": 600204.5,
+      "cota": 303.4,
+      "profundidadeObjetivaExcel": 1.4
+    },
+    {
+      "furo": "RB2",
+      "norte": 8273096,
+      "leste": 600213.5,
+      "cota": 303.8,
+      "profundidadeObjetivaExcel": 1.8
+    },
+    {
+      "furo": "A1",
+      "norte": 8273114,
+      "leste": 600200,
+      "cota": 312.3,
+      "profundidadeObjetivaExcel": 10.8
+    },
+    {
+      "furo": "A2",
+      "norte": 8273114,
+      "leste": 600206,
+      "cota": 312.4,
+      "profundidadeObjetivaExcel": 10.9
+    },
+    {
+      "furo": "A3",
+      "norte": 8273114,
+      "leste": 600212,
+      "cota": 312.5,
+      "profundidadeObjetivaExcel": 11
+    },
+    {
+      "furo": "A4",
+      "norte": 8273114,
+      "leste": 600218,
+      "cota": 312.6,
+      "profundidadeObjetivaExcel": 11.1
+    }
+  ],
+  "totaisEsperados": {
+    "producao": 24,
+    "extras": 2,
+    "regularizacao": 4,
+    "amortecimento": 4,
+    "totalFuros": 34,
+    "perfuracaoTotalM": 335.6
+  }
+}
