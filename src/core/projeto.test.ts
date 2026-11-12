@@ -1,0 +1,159 @@
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import gabarito from '../../tests/fixtures/gabarito-fogo-1234.json';
+import type { Furo, Projeto } from './tipos';
+import { novoProjeto, serializarProjeto, lerProjeto, ErroProjeto, EXTENSAO_PROJETO } from './projeto';
+
+function projetoCompleto(): Projeto {
+  const p = novoProjeto();
+  p.fogo = {
+    ...p.fogo,
+    numero: String(gabarito.fogo.numero),
+    poligono: gabarito.fogo.poligono,
+    dataMarcacao: gabarito.fogo.dataMarcacao,
+    fusoEpsg: gabarito.fogo.fusoEpsg as Projeto['fogo']['fusoEpsg'],
+    cotaObjetiva: gabarito.fogo.cotaObjetiva,
+    alturaBanco: gabarito.fogo.alturaBanco,
+    malha: gabarito.fogo.malha,
+    producao: gabarito.fogo.producao,
+    amortecimento: gabarito.fogo.amortecimento,
+  };
+  p.furos = gabarito.furos.map((f) => ({ nome: String(f.furo), norte: f.norte, leste: f.leste, cota: f.cota }));
+  p.furos[0] = { ...p.furos[0], perf: 10.5, desmonte: 10.2 };
+  p.furos[1] = { ...p.furos[1], perf: 0, desmonte: null };
+  p.poligonoFogo = { automatico: false, vertices: [{ norte: 1, leste: 2 }, { norte: 3, leste: 4 }, { norte: 5, leste: 6 }] };
+  p.imagem = {
+    caminho: 'C:\\fotos\\fogo1234.jpg',
+    tipo: 'foto',
+    opacidade: 0.7,
+    pontosControle: [
+      { px: 10, py: 20, norte: 8273100.5, leste: 500100.25, furo: '1' },
+      { px: 300, py: 40, norte: 8273110, leste: 500150 },
+      { px: 150, py: 400, norte: 8273050, leste: 500120, furo: '7' },
+    ],
+  };
+  p.croqui = { escalaFonte: 1.25 };
+  return p;
+}
+
+afterEach(() => vi.useRealTimers());
+
+describe('novoProjeto', () => {
+  it('traz os padrões da spec', () => {
+    const p = novoProjeto();
+    expect(p.versao).toBe(1);
+    expect(p.fogo.fusoEpsg).toBe(31981);
+    expect(p.fogo.tolerancia).toBe(0.5);
+    expect(p.fogo.malha).toEqual({ afastamento: 4, espacamento: 4.5 });
+    expect(p.fogo.producao).toEqual({ diametroPol: 3.5, subfuracao: 1.0 });
+    expect(p.fogo.amortecimento).toEqual({ diametroPol: 3, subfuracao: 0.5, espacamento: 2 });
+    expect(p.fogo.alturaBanco).toBe(10);
+    expect(p.fogo.cotaObjetiva).toBe(0);
+    expect([p.fogo.numero, p.fogo.poligono, p.fogo.litologia, p.fogo.operador, p.fogo.turno]).toEqual(['', '', '', '', '']);
+    expect(p.furos).toEqual([]);
+    expect(p.poligonoFogo).toEqual({ automatico: true, vertices: [] });
+    expect(p.imagem).toBeUndefined();
+    expect(p.croqui).toEqual({ escalaFonte: 1 });
+  });
+
+  it('dataMarcacao é a data local de hoje, mesmo à noite', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 10, 12, 21, 30)); // 12/11/2026 21h30 local
+    expect(novoProjeto().fogo.dataMarcacao).toBe('2026-11-12');
+  });
+
+  it('exporta a extensão', () => expect(EXTENSAO_PROJETO).toBe('perf'));
+});
+
+describe('ida e volta', () => {
+  it('lerProjeto(serializarProjeto(p)) devolve o mesmo projeto', () => {
+    const p = projetoCompleto();
+    expect(lerProjeto(serializarProjeto(p))).toEqual(p);
+  });
+
+  it('projeto novo também faz ida e volta', () => {
+    const p = novoProjeto();
+    expect(lerProjeto(serializarProjeto(p))).toEqual(p);
+  });
+
+  it('célula inválida (NaN) volta como NaN e não é arquivo corrompido', () => {
+    const p = projetoCompleto();
+    p.furos[2] = { ...p.furos[2], cota: NaN };
+    const lido = lerProjeto(serializarProjeto(p));
+    expect(Number.isNaN(lido.furos[2].cota)).toBe(true);
+    expect(lido.furos[2].nome).toBe(p.furos[2].nome);
+  });
+});
+
+describe('serializarProjeto', () => {
+  it('usa indentação de 2 espaços', () => {
+    expect(serializarProjeto(novoProjeto())).toContain('\n  "versao": 1');
+  });
+
+  it('não grava valores derivados', () => {
+    const texto = serializarProjeto(projetoCompleto());
+    expect(texto).not.toContain('"profundidade');
+    expect(texto).not.toContain('"tipo": "producao"');
+    expect(texto).not.toMatch(/"status"/);
+    expect(texto).not.toMatch(/"profundidade"/);
+  });
+
+  it('descarta chaves extras (tipo/profundidade/status) de um furo', () => {
+    const p = projetoCompleto();
+    p.furos[0] = { ...p.furos[0], tipo: 'producao', profundidade: 10.5, status: 'OK' } as Furo;
+    const texto = serializarProjeto(p);
+    const obj = JSON.parse(texto);
+    expect(Object.keys(obj.furos[0]).sort()).toEqual(['cota', 'desmonte', 'leste', 'nome', 'norte', 'perf']);
+    expect(texto).not.toContain('"profundidade"');
+    expect(texto).not.toContain('"status"');
+    expect(texto).not.toMatch(/"tipo": "producao"/);
+  });
+});
+
+describe('lerProjeto', () => {
+  it('versão futura', () => {
+    const texto = JSON.stringify({ ...projetoCompleto(), versao: 2 });
+    try {
+      lerProjeto(texto);
+      expect.unreachable();
+    } catch (e) {
+      expect(e).toBeInstanceOf(ErroProjeto);
+      expect((e as ErroProjeto).codigo).toBe('versao_futura');
+      expect((e as ErroProjeto).message).toContain('versão mais nova');
+    }
+  });
+
+  it('versão futura é detectada mesmo com o resto incompatível', () => {
+    expect(() => lerProjeto('{"versao": 3, "novo": true}')).toThrow(expect.objectContaining({ codigo: 'versao_futura' }));
+  });
+
+  it.each([['JSON quebrado', '{abc'], ['incompleto', '{"versao":1}'], ['não é objeto', '[1,2]'], ['vazio', '']])(
+    'corrompido: %s',
+    (_n, texto) => {
+      try {
+        lerProjeto(texto);
+        expect.unreachable();
+      } catch (e) {
+        expect(e).toBeInstanceOf(ErroProjeto);
+        expect((e as ErroProjeto).codigo).toBe('corrompido');
+        expect((e as ErroProjeto).message).toContain('corrompido');
+      }
+    },
+  );
+
+  it('EPSG fora da lista é corrompido', () => {
+    const p = JSON.parse(serializarProjeto(projetoCompleto()));
+    p.fogo.fusoEpsg = 4326;
+    expect(() => lerProjeto(JSON.stringify(p))).toThrow(expect.objectContaining({ codigo: 'corrompido' }));
+  });
+});
+
+describe('ErroProjeto', () => {
+  it('é Error, instanceof funciona e tem nome', () => {
+    const e = new ErroProjeto('corrompido', 'x');
+    expect(e).toBeInstanceOf(Error);
+    expect(e).toBeInstanceOf(ErroProjeto);
+    expect(e.name).toBe('ErroProjeto');
+    expect(e.codigo).toBe('corrompido');
+    expect(e.message).toBe('x');
+  });
+});
