@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import gabarito from '../../tests/fixtures/gabarito-fogo-1234.json';
 import { novoProjeto } from '../core/projeto';
 import type { Furo } from '../core/tipos';
@@ -118,5 +118,15 @@ describe('useCalculos', () => {
     useEstado.setState({ projeto: { ...p, poligonoFogo: { automatico: false, vertices } } });
     const { result } = renderHook(() => useCalculos());
     expect(result.current.poligono).toEqual(vertices);
+  });
+});
+
+describe('tema inicial do estado', () => {
+  it('nasce igual à cópia gravada (escuro), para não clarear na abertura', async () => {
+    localStorage.setItem('perfmine.tema', 'escuro');
+    vi.resetModules();
+    const { useEstado: novo } = await import('./estado');
+    expect(novo.getState().tema).toBe('escuro');
+    localStorage.clear();
   });
 });

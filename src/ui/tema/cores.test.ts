@@ -91,7 +91,6 @@ describe.each([
     expect(vars[texto], texto).toBeDefined();
     expect(vars[fundo], fundo).toBeDefined();
     const r = contraste(resolver(vars, vars[texto]), resolver(vars, vars[fundo]));
-    console.log(`CONTRASTE ${_nome} ${texto} / ${fundo} = ${r.toFixed(2)}`);
     expect(r).toBeGreaterThanOrEqual(minimo);
   });
 });

@@ -10,6 +10,7 @@ import { validarFuros } from '../core/validacao';
 import type { Problema } from '../core/validacao';
 import { folgaPadrao, poligonoAutomatico } from '../geo/poligono';
 
+import { temaInicial } from './tema/tema';
 import type { Tema } from './tema/tema';
 
 export type Tela = 'inicio' | 'dados' | 'furos' | 'mapa' | 'medicao' | 'imprimir';
@@ -40,7 +41,7 @@ export const useEstado = create<EstadoApp>((set) => ({
   alterado: false,
   tela: 'inicio',
   mudo: false,
-  tema: 'claro',
+  tema: temaInicial(),
   novo: () => set({ projeto: novoProjeto(), caminho: null, alterado: false }),
   carregar: (projeto, caminho) => set({ projeto, caminho, alterado: false }),
   marcarSalvo: (caminho) => set({ caminho, alterado: false }),

@@ -1,5 +1,6 @@
 /* Tokens do tema 8-bit do PerfMine. Fonte: docs/design/identidade-visual.md */
 :root {
+  color-scheme: light;
   /* paleta */
   --ceu: #8fd3f4;
   --laterita: #b5462b;

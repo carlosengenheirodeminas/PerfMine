@@ -84,10 +84,13 @@ function useTema() {
   const tema = useEstado((s) => s.tema);
   useEffect(() => {
     let cancelado = false;
+    const naMontagem = useEstado.getState().tema;
     lerPreferencias()
       .then((p) => {
         if (cancelado) return;
-        if (p.tema !== useEstado.getState().tema) useEstado.setState({ tema: p.tema });
+        // se o usuário já alternou, a escolha dele vale mais que as preferências lidas tarde
+        if (useEstado.getState().tema !== naMontagem) return;
+        if (p.tema !== naMontagem) useEstado.setState({ tema: p.tema });
       })
       .catch(() => undefined);
     return () => {
