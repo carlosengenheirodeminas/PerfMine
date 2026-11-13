@@ -29,6 +29,7 @@ button {
 :focus-visible {
   outline: 3px solid var(--pepita);
   outline-offset: 2px;
+  box-shadow: var(--anel-foco);
 }
 
 @media (prefers-reduced-motion: reduce) {

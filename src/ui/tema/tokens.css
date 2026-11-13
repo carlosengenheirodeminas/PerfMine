@@ -37,4 +37,6 @@
   --borda: var(--largura-contorno) solid var(--contorno);
   --sombra: 4px 4px 0 var(--contorno);
   --sombra-pressionada: 2px 2px 0 var(--contorno);
+  /* anel interno escuro: junto com o contorno pepita, o foco aparece em qualquer fundo */
+  --anel-foco: 0 0 0 2px var(--contorno);
 }

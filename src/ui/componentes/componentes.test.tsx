@@ -1,11 +1,9 @@
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { Botao } from './Botao';
 import { Campo } from './Campo';
 import { Fase } from './Fase';
 import { Selo } from './Selo';
-afterEach(cleanup);
-
 describe('Selo', () => {
   it('mostra o rótulo e tem aria-label', () => {
     render(<Selo status="raso" />);

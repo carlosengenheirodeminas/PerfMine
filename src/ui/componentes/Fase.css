@@ -21,6 +21,14 @@
   box-shadow: var(--sombra-pressionada);
 }
 
+.pm-fase:focus-visible {
+  box-shadow: var(--anel-foco), var(--sombra);
+}
+
+.pm-fase:active:focus-visible {
+  box-shadow: var(--anel-foco), var(--sombra-pressionada);
+}
+
 .pm-fase[aria-current='step'] {
   background: var(--pepita);
 }
@@ -28,6 +36,10 @@
 .pm-fase__numero {
   font: var(--display-10) / 1.2 var(--fonte-display);
   color: var(--laterita);
+}
+
+.pm-fase[aria-current='step'] .pm-fase__numero {
+  color: var(--contorno);
 }
 
 .pm-fase__titulo {
