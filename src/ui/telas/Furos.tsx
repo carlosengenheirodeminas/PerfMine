@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { importarPlanilha, limparFuros, tratarColagem, useImportacoes } from '../acoesFuros';
 import { Botao } from '../componentes/Botao';
 import { GradeFuros, idCelula } from '../componentes/GradeFuros';
@@ -53,7 +53,10 @@ function PainelProblemas() {
 
 export function Furos() {
   const total = useEstado((s) => s.projeto.furos.length);
-  const pisca = useImportacoes((s) => s.n);
+  // O contador vive além da tela: só conta o que acontece depois de montar.
+  const contador = useImportacoes((s) => s.n);
+  const base = useRef(contador);
+  const pisca = contador - base.current;
 
   // Com a grade vazia, o foco vai para ela (teclado); a colagem não depende disso.
   useEffect(() => {

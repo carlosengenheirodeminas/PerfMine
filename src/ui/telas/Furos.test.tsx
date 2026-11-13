@@ -307,6 +307,14 @@ describe('Furos: colar em qualquer ponto da tela', () => {
     expect(document.querySelector('.pm-totais__pepita--pisca')).not.toBeNull();
   });
 
+  it('voltar à tela com o contador já maior que zero não faz as pepitas piscarem', () => {
+    useImportacoes.setState({ n: 3 });
+    render(<Furos />);
+    expect(document.querySelector('.pm-totais__pepita--pisca')).toBeNull();
+    colar(TEXTO_FOCO_3);
+    expect(document.querySelector('.pm-totais__pepita--pisca')).not.toBeNull();
+  });
+
   it('erro no diálogo de Limpar vira mensagem, sem rejeição solta', async () => {
     const user = userEvent.setup();
     carregar(furosGabarito.slice(0, 3));
