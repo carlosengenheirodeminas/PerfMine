@@ -31,6 +31,10 @@
   box-shadow: inset 5px 0 0 var(--status-nao-perfurado);
 }
 
+.pm-campo__entrada[aria-invalid='true']:focus-visible {
+  box-shadow: inset 5px 0 0 var(--status-nao-perfurado), var(--anel-foco);
+}
+
 .pm-campo__unidade {
   font: 600 var(--texto-13) / var(--altura-linha) var(--fonte-texto);
   color: var(--rocha);
