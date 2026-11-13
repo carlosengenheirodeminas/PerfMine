@@ -94,6 +94,7 @@ describe('salvarProjeto', () => {
       if (String(c).includes('recentes.json')) throw new Error('disco cheio');
     });
     expect(await salvarProjeto(novoProjeto(), 'C:\\x\\a.perf')).toBe('C:\\x\\a.perf');
+    expect(vi.mocked(fs.rename).mock.calls[0]).toEqual(['C:\\x\\a.perf.tmp', 'C:\\x\\a.perf']);
   });
 
   it('registra o caminho nos recentes', async () => {

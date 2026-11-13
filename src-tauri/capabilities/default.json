@@ -14,64 +14,37 @@
       "identifier": "fs:allow-read-text-file",
       "allow": [
         {
-          "path": "**/*.perf"
+          "path": "**/*.[pP][eE][rR][fF]"
         },
         {
-          "path": "**/*.PERF"
+          "path": "**/*.[tT][iI][fF]"
         },
         {
-          "path": "**/*.tif"
+          "path": "**/*.[tT][iI][fF][fF]"
         },
         {
-          "path": "**/*.TIF"
+          "path": "**/*.[jJ][pP][gG]"
         },
         {
-          "path": "**/*.tiff"
+          "path": "**/*.[jJ][pP][eE][gG]"
         },
         {
-          "path": "**/*.TIFF"
+          "path": "**/*.[pP][nN][gG]"
         },
         {
-          "path": "**/*.jpg"
+          "path": "**/*.[cC][sS][vV]"
         },
         {
-          "path": "**/*.JPG"
+          "path": "**/*.[tT][xX][tT]"
         },
         {
-          "path": "**/*.jpeg"
+          "path": "**/*.[xX][lL][sS][xX]"
         },
         {
-          "path": "**/*.JPEG"
+          "path": "**/*.[xX][lL][sS]"
         },
         {
-          "path": "**/*.png"
-        },
-        {
-          "path": "**/*.PNG"
-        },
-        {
-          "path": "**/*.csv"
-        },
-        {
-          "path": "**/*.CSV"
-        },
-        {
-          "path": "**/*.txt"
-        },
-        {
-          "path": "**/*.TXT"
-        },
-        {
-          "path": "**/*.xlsx"
-        },
-        {
-          "path": "**/*.XLSX"
-        },
-        {
-          "path": "**/*.xls"
-        },
-        {
-          "path": "**/*.XLS"
+          "path": "$APPCONFIG"
         },
         {
           "path": "$APPCONFIG/**"
@@ -82,64 +55,34 @@
       "identifier": "fs:allow-read-file",
       "allow": [
         {
-          "path": "**/*.perf"
+          "path": "**/*.[pP][eE][rR][fF]"
         },
         {
-          "path": "**/*.PERF"
+          "path": "**/*.[tT][iI][fF]"
         },
         {
-          "path": "**/*.tif"
+          "path": "**/*.[tT][iI][fF][fF]"
         },
         {
-          "path": "**/*.TIF"
+          "path": "**/*.[jJ][pP][gG]"
         },
         {
-          "path": "**/*.tiff"
+          "path": "**/*.[jJ][pP][eE][gG]"
         },
         {
-          "path": "**/*.TIFF"
+          "path": "**/*.[pP][nN][gG]"
         },
         {
-          "path": "**/*.jpg"
+          "path": "**/*.[cC][sS][vV]"
         },
         {
-          "path": "**/*.JPG"
+          "path": "**/*.[tT][xX][tT]"
         },
         {
-          "path": "**/*.jpeg"
+          "path": "**/*.[xX][lL][sS][xX]"
         },
         {
-          "path": "**/*.JPEG"
-        },
-        {
-          "path": "**/*.png"
-        },
-        {
-          "path": "**/*.PNG"
-        },
-        {
-          "path": "**/*.csv"
-        },
-        {
-          "path": "**/*.CSV"
-        },
-        {
-          "path": "**/*.txt"
-        },
-        {
-          "path": "**/*.TXT"
-        },
-        {
-          "path": "**/*.xlsx"
-        },
-        {
-          "path": "**/*.XLSX"
-        },
-        {
-          "path": "**/*.xls"
-        },
-        {
-          "path": "**/*.XLS"
+          "path": "**/*.[xX][lL][sS]"
         }
       ]
     },
@@ -147,22 +90,16 @@
       "identifier": "fs:allow-write-text-file",
       "allow": [
         {
-          "path": "**/*.perf"
+          "path": "**/*.[pP][eE][rR][fF]"
         },
         {
-          "path": "**/*.PERF"
+          "path": "**/*.[pP][dD][fF]"
         },
         {
-          "path": "**/*.pdf"
+          "path": "**/*.[pP][eE][rR][fF].[tT][mM][pP]"
         },
         {
-          "path": "**/*.PDF"
-        },
-        {
-          "path": "**/*.perf.tmp"
-        },
-        {
-          "path": "**/*.PERF.tmp"
+          "path": "$APPCONFIG"
         },
         {
           "path": "$APPCONFIG/**"
@@ -173,22 +110,16 @@
       "identifier": "fs:allow-rename",
       "allow": [
         {
-          "path": "**/*.perf"
+          "path": "**/*.[pP][eE][rR][fF]"
         },
         {
-          "path": "**/*.PERF"
+          "path": "**/*.[pP][dD][fF]"
         },
         {
-          "path": "**/*.pdf"
+          "path": "**/*.[pP][eE][rR][fF].[tT][mM][pP]"
         },
         {
-          "path": "**/*.PDF"
-        },
-        {
-          "path": "**/*.perf.tmp"
-        },
-        {
-          "path": "**/*.PERF.tmp"
+          "path": "$APPCONFIG"
         },
         {
           "path": "$APPCONFIG/**"
@@ -198,6 +129,9 @@
     {
       "identifier": "fs:allow-mkdir",
       "allow": [
+        {
+          "path": "$APPCONFIG"
+        },
         {
           "path": "$APPCONFIG/**"
         }
