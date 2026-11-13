@@ -18,6 +18,7 @@ import { novoProjeto } from '../../core/projeto';
 import type { Furo, ParametrosFogo } from '../../core/tipos';
 import { escolherPlanilha, lerBinario } from '../../plataforma/arquivos';
 import { importarArquivo } from '../../saidas/importacao';
+import { useImportacoes } from '../acoesFuros';
 import { useEstado } from '../estado';
 import { useMensagens } from '../mensagens';
 import { Furos } from './Furos';
@@ -74,6 +75,7 @@ const bytes = (t: string) => new TextEncoder().encode(t).buffer as ArrayBuffer;
 beforeEach(() => {
   carregar([]);
   useMensagens.setState({ mensagem: null });
+  useImportacoes.setState({ n: 0 });
   vi.mocked(ask).mockReset();
   vi.mocked(escolherPlanilha).mockReset();
   vi.mocked(lerBinario).mockReset();
@@ -251,6 +253,82 @@ describe('Furos', () => {
     ];
     for (const [nome, grupo] of casos) {
       expect(screen.getByRole('region', { name: nome }).classList.contains(`pm-painel--${grupo}`)).toBe(true);
+    }
+  });
+});
+
+describe('Furos: colar em qualquer ponto da tela', () => {
+  const colarNoCorpo = (alvo: Element, texto: string) =>
+    fireEvent.paste(alvo, { clipboardData: { getData: () => texto } });
+
+  it('depois de Limpar furos, colar no corpo da página cria as linhas', async () => {
+    const user = userEvent.setup();
+    carregar(furosGabarito.slice(0, 3));
+    vi.mocked(ask).mockResolvedValue(true);
+    render(<Furos />);
+    await user.click(screen.getByRole('button', { name: 'Limpar furos' }));
+    await waitFor(() => expect(useEstado.getState().projeto.furos).toHaveLength(0));
+    colarNoCorpo(document.body, TEXTO_FOCO_3);
+    expect(useEstado.getState().projeto.furos).toHaveLength(2);
+  });
+
+  it('com furos e o foco num botão da barra, colar acrescenta', () => {
+    carregar(furosGabarito.slice(0, 3));
+    render(<Furos />);
+    const botao = screen.getByRole('button', { name: 'Importar CSV/Excel' });
+    botao.focus();
+    colarNoCorpo(botao, TEXTO_FOCO_3);
+    expect(useEstado.getState().projeto.furos).toHaveLength(5);
+  });
+
+  it('colar em um campo fora da grade não é capturado', () => {
+    carregar([]);
+    render(<Furos />);
+    const fora = document.createElement('input');
+    document.body.appendChild(fora);
+    const ev = colarNoCorpo(fora, TEXTO_FOCO_3);
+    expect(ev).toBe(true);
+    expect(useEstado.getState().projeto.furos).toHaveLength(0);
+    fora.remove();
+  });
+
+  it('desmontar a tela remove o ouvinte de colagem', () => {
+    carregar([]);
+    const { unmount } = render(<Furos />);
+    unmount();
+    colarNoCorpo(document.body, TEXTO_FOCO_3);
+    expect(useEstado.getState().projeto.furos).toHaveLength(0);
+  });
+
+  it('colar faz as pepitas piscarem', () => {
+    render(<Furos />);
+    expect(document.querySelector('.pm-totais__pepita--pisca')).toBeNull();
+    colar(TEXTO_FOCO_3);
+    expect(document.querySelector('.pm-totais__pepita--pisca')).not.toBeNull();
+  });
+
+  it('erro no diálogo de Limpar vira mensagem, sem rejeição solta', async () => {
+    const user = userEvent.setup();
+    carregar(furosGabarito.slice(0, 3));
+    vi.mocked(ask).mockRejectedValue(new Error('diálogo indisponível'));
+    render(<Furos />);
+    await user.click(screen.getByRole('button', { name: 'Limpar furos' }));
+    await waitFor(() => expect(useMensagens.getState().mensagem?.tipo).toBe('erro'));
+    expect(useEstado.getState().projeto.furos).toHaveLength(3);
+  });
+
+  it('o nome do arquivo na mensagem não traz a pasta (barra invertida e normal)', async () => {
+    const user = userEvent.setup();
+    vi.mocked(lerBinario).mockResolvedValue(bytes('x'));
+    render(<Furos />);
+    for (const caminho of ['C:\\dados\\fogo', 'C:/dados/fogo']) {
+      vi.mocked(escolherPlanilha).mockResolvedValue(caminho);
+      useMensagens.setState({ mensagem: null });
+      await user.click(screen.getByRole('button', { name: 'Importar CSV/Excel' }));
+      await waitFor(() => expect(useMensagens.getState().mensagem).not.toBeNull());
+      const texto = useMensagens.getState().mensagem!.texto;
+      expect(texto).toMatch(/: fogo\./);
+      expect(texto).not.toMatch(/dados/);
     }
   });
 });

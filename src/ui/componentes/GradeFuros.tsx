@@ -1,9 +1,9 @@
 import { memo, useMemo, useRef, useState } from 'react';
-import type { ClipboardEvent, KeyboardEvent, ReactElement } from 'react';
+import type { KeyboardEvent, ReactElement } from 'react';
 import { normalizarNome, ROTULO_TIPO } from '../../core/furos';
 import type { Furo, TipoFuro } from '../../core/tipos';
 import { lerNumeroBR } from '../../saidas/importacao';
-import { apagarFuro, atualizarCelula, colarTexto } from '../acoesFuros';
+import { apagarFuro, atualizarCelula } from '../acoesFuros';
 import type { ColunaFuro } from '../acoesFuros';
 import { useCalculos, useEstado } from '../estado';
 import './GradeFuros.css';
@@ -165,16 +165,6 @@ export function GradeFuros() {
     return conj;
   }, [problemas, furos]);
 
-  const aoColar = (e: ClipboardEvent<HTMLDivElement>) => {
-    const texto = e.clipboardData.getData('text');
-    if (!texto) return;
-    const dentroDeCelula = (e.target as HTMLElement).tagName === 'INPUT';
-    const multicelula = /[\t\r\n]/.test(texto.replace(/[\r\n]+$/, ''));
-    if (dentroDeCelula && !multicelula) return; // um valor só: comportamento normal do campo
-    e.preventDefault();
-    colarTexto(texto);
-  };
-
   return (
     <div
       id="pm-furos-grade"
@@ -182,7 +172,6 @@ export function GradeFuros() {
       tabIndex={0}
       role="group"
       aria-label="Grade de furos: cole aqui com Ctrl+V"
-      onPaste={aoColar}
     >
       <table className="pm-furos__tabela">
         <thead>

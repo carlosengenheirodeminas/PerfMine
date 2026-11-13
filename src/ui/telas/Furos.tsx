@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { importarPlanilha, limparFuros } from '../acoesFuros';
+import { useEffect, useMemo } from 'react';
+import { importarPlanilha, limparFuros, tratarColagem, useImportacoes } from '../acoesFuros';
 import { Botao } from '../componentes/Botao';
 import { GradeFuros, idCelula } from '../componentes/GradeFuros';
 import { Painel } from '../componentes/Painel';
@@ -53,16 +53,18 @@ function PainelProblemas() {
 
 export function Furos() {
   const total = useEstado((s) => s.projeto.furos.length);
-  const [pisca, setPisca] = useState(0);
+  const pisca = useImportacoes((s) => s.n);
 
-  // Com a grade vazia, o foco já fica nela: Ctrl+V cola direto.
+  // Com a grade vazia, o foco vai para ela (teclado); a colagem não depende disso.
   useEffect(() => {
     if (useEstado.getState().projeto.furos.length === 0) document.getElementById('pm-furos-grade')?.focus();
   }, []);
 
-  const importar = async () => {
-    if ((await importarPlanilha()) > 0) setPisca((n) => n + 1);
-  };
+  // Ctrl+V vale em qualquer ponto da tela, mesmo com o foco num botão ou no corpo da página.
+  useEffect(() => {
+    document.addEventListener('paste', tratarColagem);
+    return () => document.removeEventListener('paste', tratarColagem);
+  }, []);
 
   return (
     <div className="pm-furos">
@@ -72,7 +74,7 @@ export function Furos() {
         </h1>
         <p>Cole do Excel ou importe um arquivo. O tipo e a profundidade objetiva aparecem na hora.</p>
         <div className="pm-furos__acoes">
-          <Botao onClick={() => void importar()}>Importar CSV/Excel</Botao>
+          <Botao onClick={() => void importarPlanilha()}>Importar CSV/Excel</Botao>
           <Botao onClick={() => void limparFuros()} disabled={total === 0}>
             Limpar furos
           </Botao>

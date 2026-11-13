@@ -84,7 +84,17 @@ const PARES: Par[] = [
   { texto: '--cor-laterita-texto', fundo: '--cor-fundo', minimo: 4.5 },
   ...GRUPOS.map((g) => ({ texto: `--faixa-${g}-texto`, fundo: `--faixa-${g}`, minimo: 4.5 })),
   { texto: '--cor-borda', fundo: '--cor-fundo', minimo: 3 },
+  // marcador "!" da linha com erro (Furos)
+  { texto: '--cor-sobre-laterita', fundo: '--status-nao-perfurado', minimo: 4.5 },
 ];
+
+/** Mistura de `a` (percentual) com `b`, como o color-mix(in srgb) do CSS. */
+function misturar(a: string, pct: number, b: string): string {
+  const canais = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const [x, y] = [canais(a), canais(b)];
+  const m = x.map((c, i) => Math.round((c * pct + y[i] * (100 - pct)) / 100));
+  return '#' + m.map((c) => c.toString(16).padStart(2, '0')).join('');
+}
 
 describe.each([
   ['claro', CLARO],
@@ -95,5 +105,17 @@ describe.each([
     expect(vars[fundo], fundo).toBeDefined();
     const r = contraste(resolver(vars, vars[texto]), resolver(vars, vars[fundo]));
     expect(r).toBeGreaterThanOrEqual(minimo);
+  });
+});
+
+describe.each([
+  ['claro', CLARO],
+  ['escuro', ESCURO],
+] as const)('linha com erro da grade de furos no tema %s', (_nome, vars) => {
+  const cor = (token: string) => resolver(vars, vars[token]);
+  it.each(['--cor-texto', '--cor-texto-2'])('%s sobre o destaque da linha >= 4.5', (token) => {
+    // GradeFuros.css: color-mix(in srgb, var(--status-nao-perfurado) 18%, var(--cor-placa))
+    const fundo = misturar(cor('--status-nao-perfurado'), 18, cor('--cor-placa'));
+    expect(contraste(cor(token), fundo)).toBeGreaterThanOrEqual(4.5);
   });
 });

@@ -3,10 +3,17 @@ import type { Furo } from '../core/tipos';
 import { escolherPlanilha, lerBinario } from '../plataforma/arquivos';
 import { importarArquivo, importarTexto } from '../saidas/importacao';
 import type { ResultadoImportacao } from '../saidas/importacao';
+import { create } from 'zustand';
 import { useEstado } from './estado';
 import { useMensagens } from './mensagens';
 
 const MAX_LINHAS_LISTADAS = 15;
+
+/** Contador de importações bem-sucedidas: as pepitas do painel de totais piscam a cada incremento. */
+export const useImportacoes = create<{ n: number }>(() => ({ n: 0 }));
+function piscar() {
+  useImportacoes.setState((s) => ({ n: s.n + 1 }));
+}
 
 function plural(n: number, singular: string, pluralTxt: string): string {
   return n === 1 ? singular : pluralTxt;
@@ -45,6 +52,7 @@ function aplicar(r: ResultadoImportacao, substituir: boolean): number {
   const { projeto, definirFuros } = useEstado.getState();
   definirFuros(substituir ? r.furos : [...projeto.furos, ...r.furos]);
   avisar({ tipo: 'info', texto: mensagemImportacao(r) });
+  piscar();
   return r.furos.length;
 }
 
@@ -58,7 +66,7 @@ export async function importarPlanilha(): Promise<number> {
   try {
     const caminho = await escolherPlanilha();
     if (!caminho) return 0;
-    const nome = caminho.split(/[\/]/).pop() ?? caminho;
+    const nome = caminho.split(/[\\/]/).pop() ?? caminho;
     const resultado = await importarArquivo(nome, await lerBinario(caminho));
     const existentes = useEstado.getState().projeto.furos.length;
     if (existentes > 0 && resultado.furos.length > 0) {
@@ -80,13 +88,34 @@ export async function importarPlanilha(): Promise<number> {
 export async function limparFuros(): Promise<void> {
   const n = useEstado.getState().projeto.furos.length;
   if (n === 0) return;
-  const confirmado = await ask(`Apagar todos os ${n} furos deste fogo?`, {
-    title: 'PerfMine',
-    kind: 'warning',
-    okLabel: 'Apagar',
-    cancelLabel: 'Cancelar',
-  });
-  if (confirmado) useEstado.getState().definirFuros([]);
+  try {
+    const confirmado = await ask(`Apagar todos os ${n} furos deste fogo?`, {
+      title: 'PerfMine',
+      kind: 'warning',
+      okLabel: 'Apagar',
+      cancelLabel: 'Cancelar',
+    });
+    if (confirmado) useEstado.getState().definirFuros([]);
+  } catch (e) {
+    useMensagens.getState().avisar({ tipo: 'erro', texto: `Não foi possível apagar os furos: ${textoDoErro(e).replace(/\.$/, '')}.` });
+  }
+}
+
+/**
+ * Colagem em qualquer lugar da tela Furos. Um valor só dentro de uma célula fica com o campo;
+ * colagem dentro de outros campos (fora da grade) também não é tocada.
+ */
+export function tratarColagem(e: ClipboardEvent): void {
+  const texto = e.clipboardData?.getData('text');
+  if (!texto) return;
+  const alvo = e.target as HTMLElement | null;
+  const emCampo = !!alvo && /^(INPUT|TEXTAREA|SELECT)$/.test(alvo.tagName);
+  if (emCampo) {
+    if (!alvo.closest('#pm-furos-grade')) return;
+    if (!/[\t\r\n]/.test(texto.replace(/[\r\n]+$/, ''))) return;
+  }
+  e.preventDefault();
+  colarTexto(texto);
 }
 
 export function apagarFuro(indice: number): void {
