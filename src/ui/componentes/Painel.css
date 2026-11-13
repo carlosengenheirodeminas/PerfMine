@@ -1,0 +1,24 @@
+.pm-painel {
+  background: var(--placa);
+  border: var(--borda);
+  box-shadow: var(--sombra);
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.pm-painel__titulo {
+  font: var(--display-10) / 1.2 var(--fonte-display);
+  margin: 0;
+  padding: 12px 14px;
+  border-bottom: var(--borda);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.pm-painel__detalhe {
+  font: 600 var(--texto-13) / var(--altura-linha) var(--fonte-texto);
+  color: var(--rocha);
+}

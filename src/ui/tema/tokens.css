@@ -1,0 +1,40 @@
+/* Tokens do tema 8-bit do PerfMine. Fonte: docs/design/identidade-visual.md */
+:root {
+  /* paleta */
+  --ceu: #8fd3f4;
+  --laterita: #b5462b;
+  --rocha: #6b5a4e;
+  --rocha-clara: #a08c7a;
+  --pepita: #f2c14e;
+  --contorno: #2b1d17;
+  --placa: #ffffff;
+  --placa-alt: #eef6fa;
+
+  /* status da conferência (sempre acompanhados de letra) */
+  --status-ok: #2e9e44;
+  --status-raso: #e8b500;
+  --status-profundo: #e8711a;
+  --status-nao-perfurado: #c8322b;
+  --status-fechado: #7d4cb3;
+  --status-nao-medido: #8a8a8a;
+
+  /* fontes (empacotadas localmente via @fontsource) */
+  --fonte-display: 'Press Start 2P', monospace;
+  --fonte-texto: 'Atkinson Hyperlegible Next', 'Segoe UI', sans-serif;
+
+  /* escala tipográfica */
+  --display-10: 10px;
+  --display-12: 12px;
+  --display-16: 16px;
+  --texto-13: 13px;
+  --texto-15: 15px;
+  --texto-18: 18px;
+  --texto-24: 24px;
+  --altura-linha: 1.45;
+
+  /* forma e profundidade */
+  --largura-contorno: 3px;
+  --borda: var(--largura-contorno) solid var(--contorno);
+  --sombra: 4px 4px 0 var(--contorno);
+  --sombra-pressionada: 2px 2px 0 var(--contorno);
+}

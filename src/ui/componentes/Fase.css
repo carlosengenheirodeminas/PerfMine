@@ -1,0 +1,39 @@
+.pm-fase {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  background: var(--placa);
+  color: var(--contorno);
+  border: var(--borda);
+  box-shadow: var(--sombra);
+  border-radius: 0;
+  padding: 6px 10px;
+  transition: transform 60ms steps(1);
+}
+
+.pm-fase:hover {
+  background: var(--placa-alt);
+}
+
+.pm-fase:active {
+  transform: translate(2px, 2px);
+  box-shadow: var(--sombra-pressionada);
+}
+
+.pm-fase[aria-current='step'] {
+  background: var(--pepita);
+}
+
+.pm-fase__numero {
+  font: var(--display-10) / 1.2 var(--fonte-display);
+  color: var(--laterita);
+}
+
+.pm-fase__titulo {
+  font: 700 var(--texto-15) / var(--altura-linha) var(--fonte-texto);
+}
+
+.pm-fase__estrela {
+  display: inline-flex;
+}

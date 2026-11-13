@@ -1,0 +1,43 @@
+.pm-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pm-campo__rotulo {
+  font: 700 var(--texto-13) / var(--altura-linha) var(--fonte-texto);
+}
+
+.pm-campo__linha {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pm-campo__entrada {
+  flex: 1;
+  min-width: 0;
+  border: var(--borda);
+  border-radius: 0;
+  background: var(--placa);
+  color: var(--contorno);
+  font: var(--texto-15) / var(--altura-linha) var(--fonte-texto);
+  font-variant-numeric: tabular-nums;
+  padding: 6px 10px;
+}
+
+.pm-campo__entrada[aria-invalid='true'] {
+  border-color: var(--status-nao-perfurado);
+  box-shadow: inset 5px 0 0 var(--status-nao-perfurado);
+}
+
+.pm-campo__unidade {
+  font: 600 var(--texto-13) / var(--altura-linha) var(--fonte-texto);
+  color: var(--rocha);
+}
+
+.pm-campo__erro {
+  margin: 0;
+  font: 600 var(--texto-13) / var(--altura-linha) var(--fonte-texto);
+  color: var(--status-nao-perfurado);
+}

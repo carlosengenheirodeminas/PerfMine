@@ -1,0 +1,31 @@
+.pm-botao {
+  white-space: nowrap;
+  border: var(--borda);
+  box-shadow: var(--sombra);
+  background: var(--placa);
+  color: var(--contorno);
+  font: var(--display-10) / 1.2 var(--fonte-display);
+  padding: 10px 14px;
+  border-radius: 0;
+  transition: transform 60ms steps(1);
+}
+
+.pm-botao:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: var(--sombra-pressionada);
+}
+
+.pm-botao:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.pm-botao--primario {
+  background: var(--laterita);
+  color: #fff;
+}
+
+.pm-botao--perigo {
+  background: var(--status-nao-perfurado);
+  color: #fff;
+}
