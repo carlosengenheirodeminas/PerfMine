@@ -90,7 +90,7 @@ Laterita como fundo (botão Salvar, crista dos bancos, faixa Identificação) e 
 - Pixel art em SVG com `shape-rendering: crispEdges`, desenhada em grade de 16 × 16 (sprites) e escalada em múltiplos inteiros.
 - Grades de dados **sem** contorno grosso interno: linhas finas `--rocha-clara` a 40% e listras `--placa-alt`. A brincadeira fica na moldura, não nos números.
 
-## Layout (janela mínima 1280 × 720)
+## Layout (janela mínima 1024 × 640)
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
@@ -109,7 +109,8 @@ Laterita como fundo (botão Salvar, crista dos bancos, faixa Identificação) e 
 ```
 
 - Alinhamento à esquerda em tudo; números alinhados à direita nas colunas.
-- Barra lateral de 280 px; coluna de totais de 300 px; a grade ocupa o resto.
+- A janela mínima é 1024 × 640 porque notebooks de 1366 × 768 com ampliação de 125% têm só ~1093 × 614 px úteis.
+- Barra lateral de 280 px (200 px abaixo de 1280 px de largura); coluna de totais de 300 px; a grade ocupa o resto.
 - O cabeçalho mostra o fogo como **chips** separados, sem textos unidos por "·".
 
 ## Movimento e som
