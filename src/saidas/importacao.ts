@@ -11,7 +11,7 @@ type Celula = string | number | boolean | Date | null | undefined;
 
 /** Lê número em formato brasileiro ou internacional. Inválido ou vazio → null. */
 export function lerNumeroBR(texto: string): number | null {
-  let t = texto.replace(/[\s   ]+/g, '');
+  let t = texto.replace(/[\s\u00A0\u2009\u202F]+/g, '');
   if (t === '') return null;
   let sinal = 1;
   if (t[0] === '+' || t[0] === '-' || t[0] === '−') {
@@ -98,7 +98,7 @@ function decodificar(bytes: ArrayBuffer): string {
   } catch {
     texto = new TextDecoder('windows-1252').decode(bytes);
   }
-  return texto.replace(/^﻿/, '');
+  return texto.replace(/^\uFEFF/, '');
 }
 
 export async function importarArquivo(nome: string, bytes: ArrayBuffer): Promise<ResultadoImportacao> {
