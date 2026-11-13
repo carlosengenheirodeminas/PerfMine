@@ -1,0 +1,93 @@
+import { fromArrayBuffer } from 'geotiff';
+import type { Epsg, PontoUTM } from '../core/tipos';
+
+export interface InfoGeoTiff {
+  epsg: number | null;
+  largura: number;
+  altura: number;
+  /** canto superior esquerdo */
+  origem: PontoUTM;
+  /** tamanho do pixel em metros (positivo) */
+  pixelX: number;
+  pixelY: number;
+}
+
+const SEM_GEO = 'GeoTIFF sem georreferência. Use a imagem como foto comum, com pontos de controle.';
+
+export async function lerInfoGeoTiff(buf: ArrayBuffer): Promise<InfoGeoTiff> {
+  const tiff = await fromArrayBuffer(buf);
+  const img = await tiff.getImage();
+  const fd = img.getFileDirectory();
+  const ler = async (tag: 'ModelPixelScale' | 'ModelTiepoint' | 'ModelTransformation'): Promise<ArrayLike<number> | undefined> =>
+    fd.hasTag(tag) ? ((await fd.loadValue(tag)) as ArrayLike<number>) : undefined;
+  const chaves = (img.getGeoKeys() ?? {}) as Record<string, number | undefined>;
+
+  // Obs.: GTRasterTypeGeoKey (PixelIsPoint) é ignorado; o ponto de amarração vale para o canto do pixel.
+  let sx: number, sy: number, origem: PontoUTM;
+  const escala = await ler('ModelPixelScale');
+  const tie = await ler('ModelTiepoint');
+  const mt = await ler('ModelTransformation');
+  if (escala && tie && tie.length >= 6) {
+    const i = tie[0], j = tie[1], X = tie[3], Y = tie[4];
+    sx = Math.abs(escala[0]);
+    sy = Math.abs(escala[1]);
+    origem = { leste: X - i * sx, norte: Y + j * sy };
+  } else if (mt && mt.length >= 16) {
+    if (mt[1] !== 0 || mt[4] !== 0) {
+      throw new Error('GeoTIFF com rotação não é suportado. Use a imagem como foto comum, com pontos de controle.');
+    }
+    sx = Math.abs(mt[0]);
+    sy = Math.abs(mt[5]);
+    origem = { leste: mt[3], norte: mt[7] };
+  } else {
+    throw new Error(SEM_GEO);
+  }
+
+  const epsg = chaves.ProjectedCSTypeGeoKey ?? chaves.GeographicTypeGeoKey ?? null;
+  return { epsg, largura: img.getWidth(), altura: img.getHeight(), origem, pixelX: sx, pixelY: sy };
+}
+
+export async function rasterParaExibicao(buf: ArrayBuffer, maxLado = 4096): Promise<ImageData> {
+  const tiff = await fromArrayBuffer(buf);
+  const n = await tiff.getImageCount();
+  const tamanhos: { i: number; lado: number }[] = [];
+  for (let i = 0; i < n; i++) {
+    const im = await tiff.getImage(i);
+    tamanhos.push({ i, lado: Math.max(im.getWidth(), im.getHeight()) });
+  }
+  const cheio = tamanhos[0].lado;
+  const alvo = Math.min(maxLado, cheio);
+  const escolhido = tamanhos.filter((t) => t.lado >= alvo).sort((a, b) => a.lado - b.lado)[0] ?? tamanhos[0];
+  const img = await tiff.getImage(escolhido.i);
+  const w = img.getWidth();
+  const h = img.getHeight();
+
+  let saidaW = w;
+  let saidaH = h;
+  if (escolhido.lado > maxLado) {
+    const f = maxLado / escolhido.lado;
+    saidaW = Math.max(1, Math.floor(w * f));
+    saidaH = Math.max(1, Math.floor(h * f));
+  }
+  const bandas = img.getSamplesPerPixel();
+  const raster = (await img.readRasters({
+    interleave: true, width: saidaW, height: saidaH, resampleMethod: 'nearest',
+  })) as unknown as ArrayLike<number>;
+
+  const rgba = new Uint8ClampedArray(saidaW * saidaH * 4);
+  for (let p = 0; p < saidaW * saidaH; p++) {
+    const o = p * bandas;
+    const r = raster[o];
+    const g = bandas >= 3 ? raster[o + 1] : r;
+    const b = bandas >= 3 ? raster[o + 2] : r;
+    rgba[p * 4] = r;
+    rgba[p * 4 + 1] = g;
+    rgba[p * 4 + 2] = b;
+    rgba[p * 4 + 3] = 255;
+  }
+  return new ImageData(rgba, saidaW, saidaH);
+}
+
+export function compativelComFogo(info: InfoGeoTiff, epsgFogo: Epsg): boolean {
+  return info.epsg === epsgFogo;
+}
