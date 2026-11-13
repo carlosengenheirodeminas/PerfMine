@@ -8,6 +8,200 @@
   "permissions": [
     "core:default",
     "dialog:default",
-    "fs:default"
+    "dialog:allow-open",
+    "dialog:allow-save",
+    {
+      "identifier": "fs:allow-read-text-file",
+      "allow": [
+        {
+          "path": "**/*.perf"
+        },
+        {
+          "path": "**/*.PERF"
+        },
+        {
+          "path": "**/*.tif"
+        },
+        {
+          "path": "**/*.TIF"
+        },
+        {
+          "path": "**/*.tiff"
+        },
+        {
+          "path": "**/*.TIFF"
+        },
+        {
+          "path": "**/*.jpg"
+        },
+        {
+          "path": "**/*.JPG"
+        },
+        {
+          "path": "**/*.jpeg"
+        },
+        {
+          "path": "**/*.JPEG"
+        },
+        {
+          "path": "**/*.png"
+        },
+        {
+          "path": "**/*.PNG"
+        },
+        {
+          "path": "**/*.csv"
+        },
+        {
+          "path": "**/*.CSV"
+        },
+        {
+          "path": "**/*.txt"
+        },
+        {
+          "path": "**/*.TXT"
+        },
+        {
+          "path": "**/*.xlsx"
+        },
+        {
+          "path": "**/*.XLSX"
+        },
+        {
+          "path": "**/*.xls"
+        },
+        {
+          "path": "**/*.XLS"
+        },
+        {
+          "path": "$APPCONFIG/**"
+        }
+      ]
+    },
+    {
+      "identifier": "fs:allow-read-file",
+      "allow": [
+        {
+          "path": "**/*.perf"
+        },
+        {
+          "path": "**/*.PERF"
+        },
+        {
+          "path": "**/*.tif"
+        },
+        {
+          "path": "**/*.TIF"
+        },
+        {
+          "path": "**/*.tiff"
+        },
+        {
+          "path": "**/*.TIFF"
+        },
+        {
+          "path": "**/*.jpg"
+        },
+        {
+          "path": "**/*.JPG"
+        },
+        {
+          "path": "**/*.jpeg"
+        },
+        {
+          "path": "**/*.JPEG"
+        },
+        {
+          "path": "**/*.png"
+        },
+        {
+          "path": "**/*.PNG"
+        },
+        {
+          "path": "**/*.csv"
+        },
+        {
+          "path": "**/*.CSV"
+        },
+        {
+          "path": "**/*.txt"
+        },
+        {
+          "path": "**/*.TXT"
+        },
+        {
+          "path": "**/*.xlsx"
+        },
+        {
+          "path": "**/*.XLSX"
+        },
+        {
+          "path": "**/*.xls"
+        },
+        {
+          "path": "**/*.XLS"
+        }
+      ]
+    },
+    {
+      "identifier": "fs:allow-write-text-file",
+      "allow": [
+        {
+          "path": "**/*.perf"
+        },
+        {
+          "path": "**/*.PERF"
+        },
+        {
+          "path": "**/*.pdf"
+        },
+        {
+          "path": "**/*.PDF"
+        },
+        {
+          "path": "**/*.perf.tmp"
+        },
+        {
+          "path": "**/*.PERF.tmp"
+        },
+        {
+          "path": "$APPCONFIG/**"
+        }
+      ]
+    },
+    {
+      "identifier": "fs:allow-rename",
+      "allow": [
+        {
+          "path": "**/*.perf"
+        },
+        {
+          "path": "**/*.PERF"
+        },
+        {
+          "path": "**/*.pdf"
+        },
+        {
+          "path": "**/*.PDF"
+        },
+        {
+          "path": "**/*.perf.tmp"
+        },
+        {
+          "path": "**/*.PERF.tmp"
+        },
+        {
+          "path": "$APPCONFIG/**"
+        }
+      ]
+    },
+    {
+      "identifier": "fs:allow-mkdir",
+      "allow": [
+        {
+          "path": "$APPCONFIG/**"
+        }
+      ]
+    }
   ]
 }
