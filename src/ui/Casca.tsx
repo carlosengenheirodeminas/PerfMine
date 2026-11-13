@@ -1,0 +1,200 @@
+import { useEffect } from 'react';
+import type { ReactNode } from 'react';
+import { getCurrentWindow } from '@tauri-apps/api/window';
+import { abrirFogo, confirmarPerda, novoFogo, salvarFogo } from './acoes';
+import { acaoDoAtalho } from './atalhos';
+import { Botao } from './componentes/Botao';
+import { Fase } from './componentes/Fase';
+import { useEstado } from './estado';
+import { FASES, fasesConcluidas } from './fases';
+import { useMensagens } from './mensagens';
+import { Nuvem, Perfuratriz } from './pixel';
+import { Sprite } from './pixel/Sprite';
+import './Casca.css';
+
+// Alto-falante original; ligado tem ondas, mudo não.
+const SOM_LIGADO = [
+  '....k...........',
+  '...kk.....k.....',
+  '..kwk......k....',
+  'kkwwk..k...k....',
+  'kwwwk...k...k...',
+  'kwwwk...k...k...',
+  'kkwwk..k...k....',
+  '..kwk......k....',
+  '...kk.....k.....',
+  '....k...........',
+];
+const SOM_MUDO = [
+  '....k...........',
+  '...kk...........',
+  '..kwk...........',
+  'kkwwk...........',
+  'kwwwk...........',
+  'kwwwk...........',
+  'kkwwk...........',
+  '..kwk...........',
+  '...kk...........',
+  '....k...........',
+];
+
+/** Atalhos de teclado e confirmação ao fechar a janela com alterações. */
+function useAtalhosEJanela() {
+  useEffect(() => {
+    const aoTeclar = (e: KeyboardEvent) => {
+      const acao = acaoDoAtalho(e);
+      if (!acao) return;
+      e.preventDefault();
+      if (acao === 'novo') void novoFogo();
+      else if (acao === 'abrir') void abrirFogo();
+      else if (acao === 'salvar') void salvarFogo();
+      else useEstado.getState().irPara('imprimir');
+    };
+    window.addEventListener('keydown', aoTeclar);
+    return () => window.removeEventListener('keydown', aoTeclar);
+  }, []);
+
+  useEffect(() => {
+    let cancelado = false;
+    let desfazer: (() => void) | undefined;
+    try {
+      getCurrentWindow()
+        .onCloseRequested(async (evento) => {
+          if (!(await confirmarPerda())) evento.preventDefault();
+        })
+        .then((un) => {
+          if (cancelado) un();
+          else desfazer = un;
+        })
+        .catch(() => undefined);
+    } catch {
+      // fora do Tauri (navegador, testes): sem janela para controlar
+    }
+    return () => {
+      cancelado = true;
+      desfazer?.();
+    };
+  }, []);
+}
+
+function Cabecalho() {
+  const tela = useEstado((s) => s.tela);
+  const fogo = useEstado((s) => s.projeto.fogo);
+  const alterado = useEstado((s) => s.alterado);
+  const mudo = useEstado((s) => s.mudo);
+  const alternarMudo = useEstado((s) => s.alternarMudo);
+  const irPara = useEstado((s) => s.irPara);
+  const aberto = tela !== 'inicio';
+  const fuso = { 31980: '20S', 31981: '21S', 31982: '22S' }[fogo.fusoEpsg];
+
+  return (
+    <header className="pm-topo">
+      <span className="pm-topo__nuvem" style={{ left: '47%', top: 6 }}>
+        <Nuvem escala={4} />
+      </span>
+      <span className="pm-topo__nuvem" style={{ left: '72%', top: 26 }}>
+        <Nuvem escala={3} />
+      </span>
+      <button type="button" className="pm-marca" onClick={() => irPara('inicio')} aria-label="PerfMine, ir para o início">
+        <Perfuratriz escala={2} />
+        <span>PerfMine</span>
+      </button>
+      {aberto && (
+        <ul className="pm-chips" aria-label="Fogo aberto">
+          <li className="pm-chip">
+            <b>Fogo</b>
+            {fogo.numero || '—'}
+          </li>
+          {fogo.poligono && (
+            <li className="pm-chip">
+              <b>Polígono</b>
+              {fogo.poligono}
+            </li>
+          )}
+          <li className="pm-chip">
+            <b>Fuso</b>
+            {fuso}
+          </li>
+        </ul>
+      )}
+      <div className="pm-topo__acoes">
+        {aberto && (
+          <Botao variante="primario" onClick={() => void salvarFogo()}>
+            {alterado ? 'Salvar *' : 'Salvar'}
+          </Botao>
+        )}
+        <Botao
+          className="pm-topo__som"
+          aria-pressed={mudo}
+          aria-label={mudo ? 'Som desligado' : 'Som ligado'}
+          onClick={alternarMudo}
+        >
+          <Sprite mapa={mudo ? SOM_MUDO : SOM_LIGADO} escala={2} />
+        </Botao>
+      </div>
+    </header>
+  );
+}
+
+function Cava() {
+  const tela = useEstado((s) => s.tela);
+  const projeto = useEstado((s) => s.projeto);
+  const irPara = useEstado((s) => s.irPara);
+  const concluidas = fasesConcluidas(projeto);
+  const aberto = tela !== 'inicio';
+
+  return (
+    <nav className="pm-cava" aria-label="Fases do fogo">
+      <ol>
+        {FASES.map((f, i) => (
+          <li key={f.tela} className="pm-banco" style={{ ['--i' as string]: i }}>
+            <Fase
+              numero={f.numero}
+              titulo={f.titulo}
+              ativa={tela === f.tela}
+              concluida={aberto && concluidas[f.tela]}
+              onClick={() => irPara(f.tela)}
+            />
+            {tela === f.tela && (
+              <span className="pm-banco__perfuratriz">
+                <Perfuratriz escala={2} />
+              </span>
+            )}
+          </li>
+        ))}
+      </ol>
+    </nav>
+  );
+}
+
+function Mensagens() {
+  const mensagem = useMensagens((s) => s.mensagem);
+  const limpar = useMensagens((s) => s.limpar);
+  if (!mensagem) return null;
+  const erro = mensagem.tipo === 'erro';
+  return (
+    <div role={erro ? 'alert' : 'status'} className={`pm-mensagem pm-mensagem--${mensagem.tipo}`}>
+      <span>{mensagem.texto}</span>
+      <button type="button" className="pm-mensagem__fechar" onClick={limpar} aria-label="Fechar mensagem">
+        ×
+      </button>
+    </div>
+  );
+}
+
+export function Casca({ children }: { children: ReactNode }) {
+  useAtalhosEJanela();
+  return (
+    <div className="pm-casca">
+      <Cabecalho />
+      <div className="pm-miolo">
+        <Cava />
+        <main className="pm-trabalho">
+          <Mensagens />
+          {children}
+        </main>
+      </div>
+      <footer className="pm-estratos" aria-hidden="true" />
+    </div>
+  );
+}

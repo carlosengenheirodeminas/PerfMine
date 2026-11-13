@@ -1,0 +1,218 @@
+.pm-casca {
+  display: grid;
+  grid-template-rows: 64px 1fr 24px;
+  min-height: 100vh;
+  min-width: 1280px;
+}
+
+/* ---------- topo: céu ---------- */
+.pm-topo {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 20px;
+  border-bottom: var(--borda);
+  overflow: hidden;
+}
+
+.pm-topo__nuvem {
+  position: absolute;
+  pointer-events: none;
+}
+
+.pm-marca {
+  all: unset;
+  box-sizing: border-box;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: var(--display-16) / 1 var(--fonte-display);
+  cursor: pointer;
+}
+
+.pm-marca:focus-visible {
+  outline: 3px solid var(--pepita);
+  outline-offset: 4px;
+}
+
+.pm-chips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: 8px;
+  position: relative;
+  z-index: 1;
+}
+
+.pm-chip {
+  background: var(--placa);
+  border: 2px solid var(--contorno);
+  padding: 3px 10px;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.pm-chip b {
+  font-weight: 400;
+  color: var(--rocha);
+  margin-right: 6px;
+}
+
+.pm-topo__acoes {
+  margin-left: auto;
+  display: flex;
+  gap: 12px;
+  position: relative;
+  z-index: 1;
+}
+
+.pm-topo__som {
+  padding: 6px 8px;
+}
+
+/* ---------- miolo ---------- */
+.pm-miolo {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  min-height: 0;
+}
+
+/* barra lateral = corte transversal da cava: os bancos descem para a direita */
+.pm-cava {
+  --s: 34px;
+  --h: 96px;
+  position: relative;
+  background: var(--ceu);
+  border-right: var(--borda);
+  overflow: hidden;
+}
+
+.pm-cava ol {
+  list-style: none;
+  margin: 0;
+  padding: 8px 0 0;
+  position: relative;
+}
+
+.pm-banco {
+  position: relative;
+  height: var(--h);
+}
+
+/* rocha sob o piso do banco, até o pé da face seguinte; o último vai até a borda */
+.pm-banco::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  width: calc((var(--i) + 1) * var(--s));
+  top: calc(var(--h) - 6px);
+  height: 900px;
+  background:
+    linear-gradient(var(--laterita) 0 6px, var(--contorno) 6px 9px, transparent 9px),
+    repeating-linear-gradient(180deg, var(--rocha) 0 10px, #5f5046 10px 12px, var(--rocha) 12px 22px, var(--rocha-clara) 22px 24px);
+  border-right: var(--borda);
+  z-index: 0;
+}
+
+.pm-banco:last-child::before {
+  width: auto;
+  right: -4px;
+}
+
+.pm-banco .pm-fase {
+  position: absolute;
+  z-index: 2;
+  left: calc(var(--i) * var(--s) + 8px);
+  top: 14px;
+}
+
+.pm-banco__perfuratriz {
+  position: absolute;
+  z-index: 1;
+  left: calc(var(--i) * var(--s) + 4px);
+  bottom: 6px;
+}
+
+/* ---------- área de trabalho ---------- */
+.pm-trabalho {
+  background: #fafcfd;
+  min-width: 0;
+  min-height: 0;
+  padding: 22px 24px 20px;
+  overflow: auto;
+}
+
+.pm-mensagem {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  max-width: 1100px;
+  margin-bottom: 18px;
+  padding: 10px 14px;
+  background: var(--placa);
+  border: var(--borda);
+  box-shadow: var(--sombra);
+  font-weight: 600;
+}
+
+.pm-mensagem--info {
+  border-left: 10px solid var(--status-ok);
+}
+
+.pm-mensagem--erro {
+  border-left: 10px solid var(--status-nao-perfurado);
+}
+
+.pm-mensagem span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.pm-mensagem__fechar {
+  all: unset;
+  cursor: pointer;
+  font: var(--display-12) / 1 var(--fonte-display);
+  padding: 4px 6px;
+}
+
+.pm-mensagem__fechar:focus-visible {
+  outline: 3px solid var(--pepita);
+  outline-offset: 1px;
+}
+
+.pm-placeholder h1 {
+  font: var(--display-16) / 1.3 var(--fonte-display);
+  margin: 0 0 12px;
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+}
+
+.pm-placeholder h1 small {
+  font: var(--display-12) / 1.3 var(--fonte-display);
+  color: var(--laterita);
+}
+
+.pm-placeholder p {
+  margin: 0;
+  color: var(--rocha);
+}
+
+/* ---------- rodapé estratificado ---------- */
+.pm-estratos {
+  border-top: var(--borda);
+  background: linear-gradient(var(--laterita) 0 8px, var(--rocha-clara) 8px 12px, var(--rocha) 12px 100%);
+  position: relative;
+}
+
+.pm-estratos::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(90deg, transparent 0 22px, rgba(43, 29, 23, 0.35) 22px 24px);
+  mask: linear-gradient(transparent 0 12px, #000 12px);
+}

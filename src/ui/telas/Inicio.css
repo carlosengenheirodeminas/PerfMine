@@ -1,0 +1,73 @@
+.pm-inicio {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 760px;
+}
+
+.pm-inicio__cab h1 {
+  font: var(--display-16) / 1.5 var(--fonte-display);
+  margin: 0 0 8px;
+}
+
+.pm-inicio__cab p {
+  margin: 0;
+  color: var(--rocha);
+  max-width: 60ch;
+}
+
+.pm-inicio__acoes {
+  display: flex;
+  gap: 16px;
+}
+
+.pm-inicio__vazio {
+  margin: 0;
+  padding: 20px 14px;
+  color: var(--rocha);
+}
+
+.pm-inicio__lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.pm-inicio__lista li + li {
+  border-top: 1px solid rgba(160, 140, 122, 0.4);
+}
+
+.pm-inicio__item {
+  all: unset;
+  box-sizing: border-box;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  cursor: pointer;
+}
+
+.pm-inicio__item:hover {
+  background: var(--placa-alt);
+}
+
+.pm-inicio__item:focus-visible {
+  outline: 3px solid var(--pepita);
+  outline-offset: -3px;
+}
+
+.pm-inicio__nome {
+  font-weight: 700;
+}
+
+.pm-inicio__caminho {
+  color: var(--rocha);
+  font-size: var(--texto-13);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  direction: rtl;
+  text-align: left;
+}
