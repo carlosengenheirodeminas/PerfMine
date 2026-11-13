@@ -79,18 +79,21 @@ function useAtalhosEJanela() {
   }, []);
 }
 
+/** Vira true no primeiro clique do usuário depois da montagem (mesmo que ele volte ao tema de antes). */
+let usuarioAlternou = false;
+
 /** Preferências são a fonte da verdade do tema; o localStorage é só a cópia para abrir sem piscar. */
 function useTema() {
   const tema = useEstado((s) => s.tema);
   useEffect(() => {
     let cancelado = false;
-    const naMontagem = useEstado.getState().tema;
+    usuarioAlternou = false;
     lerPreferencias()
       .then((p) => {
         if (cancelado) return;
         // se o usuário já alternou, a escolha dele vale mais que as preferências lidas tarde
-        if (useEstado.getState().tema !== naMontagem) return;
-        if (p.tema !== naMontagem) useEstado.setState({ tema: p.tema });
+        if (usuarioAlternou) return;
+        if (p.tema !== useEstado.getState().tema) useEstado.setState({ tema: p.tema });
       })
       .catch(() => undefined);
     return () => {
@@ -103,6 +106,7 @@ function useTema() {
 }
 
 async function alternarETemaGravar() {
+  usuarioAlternou = true;
   useEstado.getState().alternarTema();
   try {
     const prefs = await lerPreferencias();

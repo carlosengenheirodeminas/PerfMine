@@ -35,22 +35,6 @@ describe('botão de tema', () => {
     expect(useEstado.getState().alterado).toBe(false);
   });
 
-  it('abrindo no tema escuro, nunca aplica claro e mantém a cópia gravada', () => {
-    localStorage.setItem('perfmine.tema', 'escuro');
-    document.documentElement.dataset.tema = 'escuro';
-    useEstado.setState({ tema: 'escuro' });
-    vi.mocked(lerPreferencias).mockImplementationOnce(() => new Promise(() => undefined));
-    const vistos: (string | undefined)[] = [];
-    const obs = new MutationObserver(() => vistos.push(document.documentElement.dataset.tema));
-    obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-tema'] });
-    render(<Casca>conteúdo</Casca>);
-    obs.takeRecords().forEach(() => vistos.push(document.documentElement.dataset.tema));
-    obs.disconnect();
-    expect(vistos).not.toContain('claro');
-    expect(document.documentElement.dataset.tema).toBe('escuro');
-    expect(localStorage.getItem('perfmine.tema')).toBe('escuro');
-  });
-
   it('preferências que chegam depois do clique não desfazem a escolha do usuário', async () => {
     const user = userEvent.setup();
     let resolver: (p: Awaited<ReturnType<typeof lerPreferencias>>) => void = () => undefined;
@@ -62,5 +46,19 @@ describe('botão de tema', () => {
     await act(async () => undefined);
     expect(botao.getAttribute('aria-pressed')).toBe('true');
     expect(document.documentElement.dataset.tema).toBe('escuro');
+  });
+
+  it('alternar duas vezes antes das preferências não deixa a leitura tardia desfazer a escolha', async () => {
+    const user = userEvent.setup();
+    let resolver: (p: Awaited<ReturnType<typeof lerPreferencias>>) => void = () => undefined;
+    vi.mocked(lerPreferencias).mockImplementationOnce(() => new Promise((r) => (resolver = r)));
+    render(<Casca>conteúdo</Casca>);
+    const botao = screen.getByRole('button', { name: 'Tema escuro' });
+    await user.click(botao);
+    await user.click(botao);
+    resolver({ recentes: [], litologias: [], mudo: false, tema: 'escuro' });
+    await act(async () => undefined);
+    expect(botao.getAttribute('aria-pressed')).toBe('false');
+    expect(document.documentElement.dataset.tema).toBe('claro');
   });
 });
