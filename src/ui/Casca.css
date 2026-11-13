@@ -11,6 +11,16 @@
   .pm-casca {
     --largura-cava: 200px;
   }
+
+  /* degrau menor e botão de fase mais enxuto: "1-5 Imprimir" fecha em ~178 px de 197 */
+  .pm-cava {
+    --s: 10px;
+  }
+
+  .pm-cava .pm-fase {
+    gap: 6px;
+    padding: 6px;
+  }
 }
 
 /* ---------- topo: céu ---------- */

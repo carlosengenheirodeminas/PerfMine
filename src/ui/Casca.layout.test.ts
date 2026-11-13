@@ -34,4 +34,26 @@ describe('janela mínima 1024 × 640', () => {
     expect(m, 'media query abaixo de 1280 px').not.toBeNull();
     expect(m![1]).toMatch(/--largura-cava:\s*200px/);
   });
+
+  it('abaixo de 1280 px o degrau dos bancos encolhe e o botão de fase fica mais enxuto', () => {
+    const ini = CSS.indexOf('@media (max-width: 1279px)');
+    expect(ini, 'media query').toBeGreaterThanOrEqual(0);
+    let nivel = 0;
+    let fim = ini;
+    for (let i = CSS.indexOf('{', ini); i < CSS.length; i++) {
+      if (CSS[i] === '{') nivel++;
+      if (CSS[i] === '}' && --nivel === 0) {
+        fim = i;
+        break;
+      }
+    }
+    const dentro = CSS.slice(CSS.indexOf('{', ini) + 1, fim);
+    const cava = /\.pm-cava\s*\{([^}]*)\}/.exec(dentro);
+    expect(cava, '.pm-cava na media query').not.toBeNull();
+    const passo = /--s:\s*(\d+)px/.exec(cava![1]);
+    expect(passo, '--s').not.toBeNull();
+    // "1-5 Imprimir" (i = 4) precisa terminar com folga dentro dos ~197 px visíveis
+    expect(Number(passo![1])).toBeLessThanOrEqual(12);
+    expect(/\.pm-cava\s+\.pm-fase\s*\{([^}]*)\}/.exec(dentro)![1]).toMatch(/padding:\s*6px/);
+  });
 });
