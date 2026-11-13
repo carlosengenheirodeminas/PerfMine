@@ -64,4 +64,15 @@ describe('rasterParaExibicao', () => {
     expect(img.height).toBe(5);
     expect(img.data.length).toBe(100);
   });
+  it('Uint16 é escalado para 8 bits (Math.round)', async () => {
+    const buf = writeArrayBuffer(new Uint16Array([0, 65535, 32768, 0]), { width: 2, height: 2, ...comGeo }) as ArrayBuffer;
+    const img = await rasterParaExibicao(buf);
+    expect([0, 1, 2, 3].map((p) => img.data[p * 4])).toEqual([0, 255, 128, 0]);
+    expect(img.data[3]).toBe(255);
+  });
+  it('Float32 recebe esticamento linear min-max', async () => {
+    const buf = writeArrayBuffer(new Float32Array([10, 20, 15, 10]), { width: 2, height: 2, ...comGeo }) as ArrayBuffer;
+    const img = await rasterParaExibicao(buf);
+    expect([0, 1, 2, 3].map((p) => img.data[p * 4])).toEqual([0, 255, 128, 0]);
+  });
 });

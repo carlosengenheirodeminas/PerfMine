@@ -74,18 +74,42 @@ export async function rasterParaExibicao(buf: ArrayBuffer, maxLado = 4096): Prom
     interleave: true, width: saidaW, height: saidaH, resampleMethod: 'nearest',
   })) as unknown as ArrayLike<number>;
 
+  // Conversão para 8 bits (só exibição; Math.round aqui não é cálculo de engenharia).
+  const bits = Number(img.getBitsPerSample(0));
+  const formato = Number(img.getSampleFormat(0)); // 1 = uint, 2 = int, 3 = float
+  const conv = conversor8Bits(raster, saidaW * saidaH * bandas, bits, formato);
+
   const rgba = new Uint8ClampedArray(saidaW * saidaH * 4);
   for (let p = 0; p < saidaW * saidaH; p++) {
     const o = p * bandas;
-    const r = raster[o];
-    const g = bandas >= 3 ? raster[o + 1] : r;
-    const b = bandas >= 3 ? raster[o + 2] : r;
+    const r = conv(raster[o]);
     rgba[p * 4] = r;
-    rgba[p * 4 + 1] = g;
-    rgba[p * 4 + 2] = b;
+    rgba[p * 4 + 1] = bandas >= 3 ? conv(raster[o + 1]) : r;
+    rgba[p * 4 + 2] = bandas >= 3 ? conv(raster[o + 2]) : r;
     rgba[p * 4 + 3] = 255;
   }
   return new ImageData(rgba, saidaW, saidaH);
+}
+
+function conversor8Bits(valores: ArrayLike<number>, n: number, bits: number, formato: number): (v: number) => number {
+  if (formato === 3) {
+    let min = Infinity;
+    let max = -Infinity;
+    for (let k = 0; k < n; k++) {
+      const v = valores[k];
+      if (Number.isFinite(v)) {
+        if (v < min) min = v;
+        if (v > max) max = v;
+      }
+    }
+    if (!(max > min)) return () => 0;
+    return (v) => (Number.isFinite(v) ? Math.round(((v - min) * 255) / (max - min)) : 0);
+  }
+  if (bits > 8) {
+    const f = 255 / (2 ** bits - 1);
+    return (v) => (v <= 0 ? 0 : Math.round(v * f));
+  }
+  return (v) => v;
 }
 
 export function compativelComFogo(info: InfoGeoTiff, epsgFogo: Epsg): boolean {
