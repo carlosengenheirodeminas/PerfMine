@@ -2,7 +2,15 @@ import { useId } from 'react';
 import type { ComponentProps, ReactNode } from 'react';
 import './Painel.css';
 
-export type GrupoPainel = 'identificacao' | 'cotas' | 'producao' | 'amortecimento' | 'conferencia';
+export type GrupoPainel =
+  | 'identificacao'
+  | 'cotas'
+  | 'producao'
+  | 'amortecimento'
+  | 'conferencia'
+  | 'furos'
+  | 'totais'
+  | 'problemas';
 
 type Props = Omit<ComponentProps<'section'>, 'title'> & {
   titulo: string;

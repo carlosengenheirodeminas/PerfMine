@@ -5,10 +5,10 @@ import { Casca } from './ui/Casca';
 import { useEstado } from './ui/estado';
 import type { Tela } from './ui/estado';
 import { DadosFogo } from './ui/telas/DadosFogo';
+import { Furos } from './ui/telas/Furos';
 import { Inicio } from './ui/telas/Inicio';
 
-const TITULOS: Record<'furos' | 'mapa' | 'medicao' | 'imprimir', [string, string]> = {
-  furos: ['1-2', 'Furos'],
+const TITULOS: Record<'mapa' | 'medicao' | 'imprimir', [string, string]> = {
   mapa: ['1-3', 'Mapa'],
   medicao: ['1-4', 'Medição'],
   imprimir: ['1-5', 'Imprimir'],
@@ -30,6 +30,7 @@ function EmConstrucao({ tela }: { tela: keyof typeof TITULOS }) {
 function TelaAtual({ tela }: { tela: Tela }) {
   if (tela === 'inicio') return <Inicio />;
   if (tela === 'dados') return <DadosFogo />;
+  if (tela === 'furos') return <Furos />;
   return <EmConstrucao tela={tela} />;
 }
 

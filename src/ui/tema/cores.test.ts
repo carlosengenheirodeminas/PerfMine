@@ -70,7 +70,10 @@ function contraste(a: string, b: string): number {
   return (x + 0.05) / (y + 0.05);
 }
 
-const GRUPOS = ['identificacao', 'cotas', 'producao', 'amortecimento', 'conferencia'];
+const GRUPOS = [
+  'identificacao', 'cotas', 'producao', 'amortecimento', 'conferencia',
+  'furos', 'totais', 'problemas',
+];
 
 type Par = { texto: string; fundo: string; minimo: number };
 const PARES: Par[] = [

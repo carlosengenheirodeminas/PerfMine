@@ -1,0 +1,256 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import gabarito from '../../../tests/fixtures/gabarito-fogo-1234.json';
+
+vi.mock('../../plataforma/arquivos', () => ({
+  escolherPlanilha: vi.fn(),
+  lerBinario: vi.fn(),
+}));
+vi.mock('@tauri-apps/plugin-dialog', () => ({ ask: vi.fn() }));
+vi.mock('../../saidas/importacao', async (importOriginal) => {
+  const original = await importOriginal<typeof import('../../saidas/importacao')>();
+  return { ...original, importarArquivo: vi.fn(original.importarArquivo) };
+});
+
+import { ask } from '@tauri-apps/plugin-dialog';
+import { novoProjeto } from '../../core/projeto';
+import type { Furo, ParametrosFogo } from '../../core/tipos';
+import { escolherPlanilha, lerBinario } from '../../plataforma/arquivos';
+import { importarArquivo } from '../../saidas/importacao';
+import { useEstado } from '../estado';
+import { useMensagens } from '../mensagens';
+import { Furos } from './Furos';
+
+const fogoGabarito: ParametrosFogo = {
+  numero: String(gabarito.fogo.numero),
+  poligono: gabarito.fogo.poligono,
+  dataMarcacao: gabarito.fogo.dataMarcacao,
+  litologia: '',
+  operador: '',
+  turno: '',
+  fusoEpsg: gabarito.fogo.fusoEpsg as ParametrosFogo['fusoEpsg'],
+  cotaObjetiva: gabarito.fogo.cotaObjetiva,
+  alturaBanco: gabarito.fogo.alturaBanco,
+  malha: gabarito.fogo.malha,
+  producao: gabarito.fogo.producao,
+  amortecimento: gabarito.fogo.amortecimento,
+  tolerancia: 0.5,
+};
+const furosGabarito: Furo[] = gabarito.furos.map((f) => ({
+  nome: String(f.furo),
+  norte: f.norte,
+  leste: f.leste,
+  cota: f.cota,
+}));
+
+function carregar(furos: Furo[]) {
+  const base = novoProjeto();
+  useEstado.setState({
+    projeto: { ...base, fogo: fogoGabarito, furos },
+    caminho: null,
+    alterado: false,
+    tela: 'furos',
+  });
+}
+
+function colar(texto: string) {
+  const grade = screen.getByLabelText(/Grade de furos/);
+  fireEvent.paste(grade, { clipboardData: { getData: () => texto } });
+}
+
+const TEXTO_FOCO_3 = [
+  'Furo\tNorte\tLeste\tCota',
+  '',
+  '1\t8.273.100,00\t600.200,00\t311,85',
+  '',
+  '2\t8.273.100,00\t600.204,50\t311,61',
+  '',
+].join('\r\n');
+
+const linhasDaGrade = () => screen.getAllByRole('row').slice(1);
+const bytes = (t: string) => new TextEncoder().encode(t).buffer as ArrayBuffer;
+
+beforeEach(() => {
+  carregar([]);
+  useMensagens.setState({ mensagem: null });
+  vi.mocked(ask).mockReset();
+  vi.mocked(escolherPlanilha).mockReset();
+  vi.mocked(lerBinario).mockReset();
+});
+
+describe('Furos', () => {
+  it('colar do Excel na grade vazia cria 2 linhas e mostra a profundidade objetiva 10,9', () => {
+    render(<Furos />);
+    expect(screen.getByText(/Cole aqui as colunas Furo, Norte, Leste e Cota/)).toBeTruthy();
+    colar(TEXTO_FOCO_3);
+    const linhas = linhasDaGrade();
+    expect(linhas).toHaveLength(2);
+    expect(within(linhas[0]).getByText('10,9')).toBeTruthy();
+    expect(useEstado.getState().projeto.furos).toHaveLength(2);
+    expect(useMensagens.getState().mensagem?.texto).toMatch(/2 furos importados\./);
+  });
+
+  it('furo repetido destaca as duas linhas; clicar no problema foca a linha', async () => {
+    const user = userEvent.setup();
+    carregar([
+      { nome: '1', norte: 8273100, leste: 600200, cota: 311.85 },
+      { nome: '1', norte: 8273100, leste: 600204.5, cota: 311.61 },
+    ]);
+    render(<Furos />);
+    const linhas = linhasDaGrade();
+    expect(linhas[0].className).toMatch(/--erro/);
+    expect(linhas[1].className).toMatch(/--erro/);
+    const problema = screen.getByText(/Furo 1 repetido nas linhas 1 e 2/);
+    await user.click(problema);
+    expect(document.activeElement).toBe(screen.getByLabelText('Nome do furo da linha 2'));
+  });
+
+  it('o painel de totais mostra 34 furos e 335,6 m com o gabarito', () => {
+    carregar(furosGabarito);
+    render(<Furos />);
+    const totais = screen.getByRole('region', { name: /Totais/ });
+    expect(within(totais).getByText('34 furos')).toBeTruthy();
+    expect(within(totais).getByText('335,6 m')).toBeTruthy();
+    expect(within(totais).getByText(/m²$/)).toBeTruthy();
+  });
+
+  it('colar em grade com furos acrescenta no fim', () => {
+    carregar(furosGabarito.slice(0, 3));
+    render(<Furos />);
+    colar(TEXTO_FOCO_3);
+    expect(useEstado.getState().projeto.furos.map((f) => f.nome)).toEqual(['1', '2', '3', '1', '2']);
+  });
+
+  it('colar uma célula só dentro de um campo deixa o navegador colar no campo', () => {
+    carregar(furosGabarito.slice(0, 3));
+    render(<Furos />);
+    const campo = screen.getByLabelText('Cota da linha 1');
+    const ev = fireEvent.paste(campo, { clipboardData: { getData: () => '311,85' } });
+    expect(ev).toBe(true); // sem preventDefault
+    expect(useEstado.getState().projeto.furos).toHaveLength(3);
+  });
+
+  it('digitar 31x,5 na Cota guarda NaN e mostra o problema de número inválido', async () => {
+    const user = userEvent.setup();
+    carregar(furosGabarito.slice(0, 3));
+    render(<Furos />);
+    const campo = screen.getByLabelText('Cota da linha 2');
+    await user.clear(campo);
+    await user.type(campo, '31x,5{Enter}');
+    expect(Number.isNaN(useEstado.getState().projeto.furos[1].cota)).toBe(true);
+    expect(useEstado.getState().projeto.furos).toHaveLength(3);
+    expect(screen.getByText(/Linha 2: Cota não é número válido/)).toBeTruthy();
+    expect(linhasDaGrade()[1].className).toMatch(/--erro/);
+  });
+
+  it('Enter confirma a célula, normaliza o nome e vai para a linha de baixo', async () => {
+    const user = userEvent.setup();
+    carregar(furosGabarito.slice(0, 3));
+    render(<Furos />);
+    const campo = screen.getByLabelText('Nome do furo da linha 1');
+    await user.clear(campo);
+    await user.type(campo, ' rc 9{Enter}');
+    expect(useEstado.getState().projeto.furos[0].nome).toBe('RC9');
+    expect(document.activeElement).toBe(screen.getByLabelText('Nome do furo da linha 2'));
+  });
+
+  it('o botão de apagar remove aquela linha', async () => {
+    const user = userEvent.setup();
+    carregar(furosGabarito.slice(0, 3));
+    render(<Furos />);
+    await user.click(screen.getByRole('button', { name: 'Apagar furo 2 (linha 2)' }));
+    expect(useEstado.getState().projeto.furos.map((f) => f.nome)).toEqual(['1', '3']);
+  });
+
+  it('importar com furos existentes e cancelar na confirmação mantém os furos', async () => {
+    const user = userEvent.setup();
+    carregar(furosGabarito);
+    vi.mocked(escolherPlanilha).mockResolvedValue('C:\\dados\\fogo.csv');
+    vi.mocked(lerBinario).mockResolvedValue(bytes('9\t8273100\t600200\t311,85'));
+    vi.mocked(ask).mockResolvedValue(false);
+    render(<Furos />);
+    await user.click(screen.getByRole('button', { name: 'Importar CSV/Excel' }));
+    await waitFor(() => expect(ask).toHaveBeenCalled());
+    expect(vi.mocked(ask).mock.calls[0][0]).toMatch(/Substituir os 34 furos atuais/);
+    expect(useEstado.getState().projeto.furos).toHaveLength(34);
+  });
+
+  it('importar e confirmar substitui os furos', async () => {
+    const user = userEvent.setup();
+    carregar(furosGabarito);
+    vi.mocked(escolherPlanilha).mockResolvedValue('C:\\dados\\fogo.csv');
+    vi.mocked(lerBinario).mockResolvedValue(bytes('9\t8273100\t600200\t311,85'));
+    vi.mocked(ask).mockResolvedValue(true);
+    render(<Furos />);
+    await user.click(screen.getByRole('button', { name: 'Importar CSV/Excel' }));
+    await waitFor(() => expect(useEstado.getState().projeto.furos).toHaveLength(1));
+    expect(useEstado.getState().projeto.furos[0].nome).toBe('9');
+  });
+
+  it('formato não suportado vira mensagem de erro, sem quebrar', async () => {
+    const user = userEvent.setup();
+    vi.mocked(escolherPlanilha).mockResolvedValue('C:\\dados\\fogo.doc');
+    vi.mocked(lerBinario).mockResolvedValue(bytes('x'));
+    render(<Furos />);
+    await user.click(screen.getByRole('button', { name: 'Importar CSV/Excel' }));
+    await waitFor(() => expect(useMensagens.getState().mensagem).not.toBeNull());
+    const m = useMensagens.getState().mensagem!;
+    expect(m.tipo).toBe('erro');
+    expect(m.texto).toMatch(/^Não foi possível ler a planilha: Formato de arquivo não suportado/);
+    expect(screen.getByLabelText(/Grade de furos/)).toBeTruthy();
+  });
+
+  it('planilha corrompida vira mensagem de erro, sem quebrar', async () => {
+    const user = userEvent.setup();
+    vi.mocked(escolherPlanilha).mockResolvedValue('C:\\dados\\fogo.xlsx');
+    vi.mocked(lerBinario).mockResolvedValue(bytes('lixo'));
+    vi.mocked(importarArquivo).mockRejectedValueOnce(new Error('Arquivo corrompido'));
+    render(<Furos />);
+    await user.click(screen.getByRole('button', { name: 'Importar CSV/Excel' }));
+    await waitFor(() => expect(useMensagens.getState().mensagem?.tipo).toBe('erro'));
+    expect(useMensagens.getState().mensagem?.texto).toBe('Não foi possível ler a planilha: Arquivo corrompido.');
+  });
+
+  it('cancelar o diálogo de arquivo não faz nada', async () => {
+    const user = userEvent.setup();
+    vi.mocked(escolherPlanilha).mockResolvedValue(null);
+    render(<Furos />);
+    await user.click(screen.getByRole('button', { name: 'Importar CSV/Excel' }));
+    await waitFor(() => expect(escolherPlanilha).toHaveBeenCalled());
+    expect(lerBinario).not.toHaveBeenCalled();
+    expect(useMensagens.getState().mensagem).toBeNull();
+  });
+
+  it('avisa as linhas ignoradas da colagem', () => {
+    render(<Furos />);
+    colar('Furo\tNorte\tLeste\tCota\n1\t8273100\t600200\t311,85\nlixo\n2\t8273100\t600204\t311,61');
+    const texto = useMensagens.getState().mensagem?.texto ?? '';
+    expect(texto).toMatch(/2 furos importados\./);
+    expect(texto).toMatch(/Linhas ignoradas: 1, 3\./);
+  });
+
+  it('Limpar furos pede confirmação e só apaga se confirmado', async () => {
+    const user = userEvent.setup();
+    carregar(furosGabarito.slice(0, 3));
+    vi.mocked(ask).mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    render(<Furos />);
+    await user.click(screen.getByRole('button', { name: 'Limpar furos' }));
+    await waitFor(() => expect(ask).toHaveBeenCalledTimes(1));
+    expect(useEstado.getState().projeto.furos).toHaveLength(3);
+    await user.click(screen.getByRole('button', { name: 'Limpar furos' }));
+    await waitFor(() => expect(useEstado.getState().projeto.furos).toHaveLength(0));
+  });
+
+  it('os três painéis recebem a classe do seu grupo', () => {
+    render(<Furos />);
+    const casos: [RegExp, string][] = [
+      [/Lista de furos/, 'furos'],
+      [/Totais/, 'totais'],
+      [/Problemas/, 'problemas'],
+    ];
+    for (const [nome, grupo] of casos) {
+      expect(screen.getByRole('region', { name: nome }).classList.contains(`pm-painel--${grupo}`)).toBe(true);
+    }
+  });
+});

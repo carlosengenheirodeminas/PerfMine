@@ -8,6 +8,7 @@ import { adicionarRecente, normalizarPreferencias, type Preferencias } from './r
 
 const FILTRO_PROJETO = { name: 'Fogo PerfMine', extensions: [EXTENSAO_PROJETO] };
 const EXTENSOES_IMAGEM = ['tif', 'tiff', 'jpg', 'jpeg', 'png'];
+const EXTENSOES_PLANILHA = ['csv', 'txt', 'xlsx', 'xls'];
 const ARQUIVO_PREFERENCIAS = 'recentes.json';
 
 async function caminhoPreferencias(): Promise<{ pasta: string; arquivo: string }> {
@@ -87,6 +88,15 @@ export async function escolherImagem(): Promise<string | null> {
     multiple: false,
     directory: false,
     filters: [{ name: 'Imagens', extensions: EXTENSOES_IMAGEM }],
+  });
+  return typeof escolhido === 'string' ? escolhido : null;
+}
+
+export async function escolherPlanilha(): Promise<string | null> {
+  const escolhido = await open({
+    multiple: false,
+    directory: false,
+    filters: [{ name: 'Planilha', extensions: EXTENSOES_PLANILHA }],
   });
   return typeof escolhido === 'string' ? escolhido : null;
 }

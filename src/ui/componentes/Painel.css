@@ -50,3 +50,18 @@
   --faixa: var(--faixa-conferencia);
   --faixa-texto: var(--faixa-conferencia-texto);
 }
+
+.pm-painel--furos {
+  --faixa: var(--faixa-furos);
+  --faixa-texto: var(--faixa-furos-texto);
+}
+
+.pm-painel--totais {
+  --faixa: var(--faixa-totais);
+  --faixa-texto: var(--faixa-totais-texto);
+}
+
+.pm-painel--problemas {
+  --faixa: var(--faixa-problemas);
+  --faixa-texto: var(--faixa-problemas-texto);
+}

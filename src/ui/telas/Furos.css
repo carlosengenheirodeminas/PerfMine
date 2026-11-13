@@ -1,0 +1,96 @@
+.pm-furos {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+}
+
+.pm-furos__acoes {
+  margin-left: auto;
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.pm-furos__corpo {
+  flex: 1;
+  min-height: 360px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 24px;
+}
+
+.pm-furos__painel {
+  min-width: 0;
+}
+
+.pm-furos__lado {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 24px;
+  min-height: 0;
+}
+
+/* Problemas */
+.pm-problemas {
+  min-height: 0;
+}
+
+.pm-problemas__lista {
+  list-style: none;
+  margin: 0;
+  padding: 6px 0;
+  overflow: auto;
+  min-height: 0;
+}
+
+.pm-problema button {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  padding: 8px 14px;
+  cursor: pointer;
+  font: var(--texto-13) / var(--altura-linha) var(--fonte-texto);
+  border-left: 8px solid var(--status-raso);
+}
+
+.pm-problema--erro button {
+  border-left-color: var(--status-nao-perfurado);
+}
+
+.pm-problema button:hover {
+  background: var(--cor-placa-alt);
+}
+
+.pm-problema button:focus-visible {
+  outline: 3px solid var(--pepita);
+  outline-offset: -3px;
+}
+
+/* o nível vai por escrito: nunca só a cor */
+.pm-problema__nivel {
+  font-weight: 700;
+  color: var(--cor-texto-2);
+}
+
+.pm-problema__texto {
+  overflow-wrap: anywhere;
+}
+
+.pm-problemas__limpo {
+  margin: 0;
+  padding: 14px;
+  font-weight: 700;
+  color: var(--cor-texto);
+}
+
+@media (max-width: 1279px) {
+  .pm-furos__corpo {
+    grid-template-columns: minmax(0, 1fr) 260px;
+    gap: 16px;
+  }
+}

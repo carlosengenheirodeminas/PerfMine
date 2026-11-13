@@ -1,0 +1,64 @@
+.pm-totais__lista {
+  list-style: none;
+  margin: 0;
+  padding: 8px 14px 4px;
+}
+
+.pm-totais__lista li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 0;
+  font-size: var(--texto-15);
+}
+
+.pm-totais__lista b {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.pm-totais__pepita {
+  display: inline-flex;
+}
+
+.pm-totais__pepita--pisca {
+  animation: pm-pisca 480ms steps(2) 2;
+}
+
+@keyframes pm-pisca {
+  50% {
+    filter: brightness(1.6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pm-totais__pepita--pisca {
+    animation: none;
+  }
+}
+
+.pm-totais__resumo {
+  margin: 6px 14px 0;
+  padding: 8px 0 12px;
+  border-top: 2px dashed var(--cor-estrato);
+  display: grid;
+  gap: 6px;
+}
+
+.pm-totais__resumo div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.pm-totais__resumo dt {
+  font-size: var(--texto-13);
+}
+
+.pm-totais__resumo dd {
+  margin: 0;
+  font-weight: 700;
+  font-size: var(--texto-15);
+  font-variant-numeric: tabular-nums;
+}

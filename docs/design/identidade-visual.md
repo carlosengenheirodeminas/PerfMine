@@ -52,6 +52,9 @@ Todo painel de dados tem a faixa do título colorida; a cor identifica o **grupo
 | `producao` | céu `#8FD3F4` (escuro: `#2F4A78`) | contorno (escuro: `#F4ECE4`) |
 | `amortecimento` | pepita `#F2C14E` | contorno |
 | `conferencia` | rocha-clara `#A08C7A` | contorno |
+| `furos` | rocha `#6B5A4E` | branco |
+| `totais` | pepita `#F2C14E` | contorno |
+| `problemas` | laterita `#B5462B` | branco |
 
 Telas novas: cada painel de dados recebe a prop `grupo` do seu grupo. Contraste do texto sobre a faixa ≥ 4,5:1 nos dois temas (conferido em `src/ui/tema/cores.test.ts`).
 

@@ -42,6 +42,12 @@
   --faixa-amortecimento-texto: var(--contorno);
   --faixa-conferencia: var(--rocha-clara);
   --faixa-conferencia-texto: var(--contorno);
+  --faixa-furos: var(--rocha);
+  --faixa-furos-texto: #ffffff;
+  --faixa-totais: var(--pepita);
+  --faixa-totais-texto: var(--contorno);
+  --faixa-problemas: var(--laterita);
+  --faixa-problemas-texto: #ffffff;
 
   /* status da conferência (sempre acompanhados de letra) */
   --status-ok: #2e9e44;
