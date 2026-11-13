@@ -10,8 +10,8 @@ body {
 }
 
 body {
-  background: var(--ceu);
-  color: var(--contorno);
+  background: var(--cor-ceu);
+  color: var(--cor-texto);
   font: var(--texto-15) / var(--altura-linha) var(--fonte-texto);
 }
 

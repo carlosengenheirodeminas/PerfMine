@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import type { ReactNode } from 'react';
 import { getCurrentWindow } from '@tauri-apps/api/window';
+import { gravarPreferencias, lerPreferencias } from '../plataforma/arquivos';
 import { abrirFogo, confirmarPerda, novoFogo, salvarFogo } from './acoes';
 import { acaoDoAtalho } from './atalhos';
 import { Botao } from './componentes/Botao';
@@ -8,8 +9,9 @@ import { Fase } from './componentes/Fase';
 import { useEstado } from './estado';
 import { FASES, fasesConcluidas } from './fases';
 import { useMensagens } from './mensagens';
-import { Nuvem, Perfuratriz } from './pixel';
+import { Lua, Nuvem, Perfuratriz, Sol } from './pixel';
 import { Sprite } from './pixel/Sprite';
+import { aplicarTema } from './tema/tema';
 import './Casca.css';
 
 // Alto-falante original; ligado tem ondas, mudo não.
@@ -77,12 +79,44 @@ function useAtalhosEJanela() {
   }, []);
 }
 
+/** Preferências são a fonte da verdade do tema; o localStorage é só a cópia para abrir sem piscar. */
+function useTema() {
+  const tema = useEstado((s) => s.tema);
+  useEffect(() => {
+    let cancelado = false;
+    lerPreferencias()
+      .then((p) => {
+        if (cancelado) return;
+        if (p.tema !== useEstado.getState().tema) useEstado.setState({ tema: p.tema });
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelado = true;
+    };
+  }, []);
+  useEffect(() => {
+    aplicarTema(tema);
+  }, [tema]);
+}
+
+async function alternarETemaGravar() {
+  useEstado.getState().alternarTema();
+  try {
+    const prefs = await lerPreferencias();
+    await gravarPreferencias({ ...prefs, tema: useEstado.getState().tema });
+  } catch (e) {
+    console.warn('Não foi possível gravar o tema nas preferências.', e);
+  }
+}
+
 function Cabecalho() {
   const tela = useEstado((s) => s.tela);
   const fogo = useEstado((s) => s.projeto.fogo);
   const alterado = useEstado((s) => s.alterado);
   const mudo = useEstado((s) => s.mudo);
   const alternarMudo = useEstado((s) => s.alternarMudo);
+  const tema = useEstado((s) => s.tema);
+  const escuro = tema === 'escuro';
   const irPara = useEstado((s) => s.irPara);
   const aberto = tela !== 'inicio';
   const fuso = { 31980: '20S', 31981: '21S', 31982: '22S' }[fogo.fusoEpsg];
@@ -130,6 +164,14 @@ function Cabecalho() {
           onClick={alternarMudo}
         >
           <Sprite mapa={mudo ? SOM_MUDO : SOM_LIGADO} escala={2} />
+        </Botao>
+        <Botao
+          className="pm-topo__tema"
+          aria-pressed={escuro}
+          aria-label="Tema escuro"
+          onClick={() => void alternarETemaGravar()}
+        >
+          {escuro ? <Sol escala={2} /> : <Lua escala={2} />}
         </Botao>
       </div>
     </header>
@@ -184,6 +226,7 @@ function Mensagens() {
 
 export function Casca({ children }: { children: ReactNode }) {
   useAtalhosEJanela();
+  useTema();
   return (
     <div className="pm-casca">
       <Cabecalho />

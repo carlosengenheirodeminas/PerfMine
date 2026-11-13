@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Botao } from './Botao';
 import { Campo } from './Campo';
 import { Fase } from './Fase';
+import { Painel } from './Painel';
 import { Selo } from './Selo';
 describe('Selo', () => {
   it('mostra o rótulo e tem aria-label', () => {
@@ -54,5 +55,12 @@ describe('Fase', () => {
   it('fase concluída expõe "concluída"', () => {
     render(<Fase numero="1-1" titulo="Dados" concluida />);
     expect(screen.getByLabelText('concluída')).toBeTruthy();
+  });
+});
+
+describe('Painel', () => {
+  it('aplica a classe do grupo', () => {
+    render(<Painel titulo="Produção" grupo="producao">x</Painel>);
+    expect(screen.getByRole('region', { name: 'Produção' }).classList.contains('pm-painel--producao')).toBe(true);
   });
 });

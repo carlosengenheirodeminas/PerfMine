@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../plataforma/arquivos', () => ({
-  lerPreferencias: vi.fn(async () => ({ recentes: [], litologias: ['Itabirito', 'Hematita'], mudo: false })),
+  lerPreferencias: vi.fn(async () => ({ recentes: [], litologias: ['Itabirito', 'Hematita'], mudo: false, tema: 'claro' })),
   gravarPreferencias: vi.fn(async () => undefined),
 }));
 
@@ -16,6 +16,20 @@ beforeEach(() => {
 });
 
 describe('DadosFogo', () => {
+  it('cada painel recebe a classe do seu grupo', () => {
+    render(<DadosFogo />);
+    const casos: [string, string][] = [
+      ['Identificação', 'identificacao'],
+      ['Cotas e malha', 'cotas'],
+      ['Produção', 'producao'],
+      ['Amortecimento', 'amortecimento'],
+      ['Conferência', 'conferencia'],
+    ];
+    for (const [nome, grupo] of casos) {
+      expect(screen.getByRole('region', { name: nome }).classList.contains(`pm-painel--${grupo}`)).toBe(true);
+    }
+  });
+
   it('digitar 302 em Cota objetiva atualiza o projeto', async () => {
     const user = userEvent.setup();
     render(<DadosFogo />);

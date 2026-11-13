@@ -21,10 +21,18 @@ function fogoDoGabarito() {
 }
 
 beforeEach(() => {
-  useEstado.setState({ projeto: novoProjeto(), caminho: null, alterado: false, tela: 'inicio', mudo: false });
+  useEstado.setState({ projeto: novoProjeto(), caminho: null, alterado: false, tela: 'inicio', mudo: false, tema: 'claro' });
 });
 
 describe('estado do app', () => {
+  it('alternarTema troca claro e escuro sem marcar alterado', () => {
+    useEstado.getState().alternarTema();
+    expect(useEstado.getState().tema).toBe('escuro');
+    useEstado.getState().alternarTema();
+    expect(useEstado.getState().tema).toBe('claro');
+    expect(useEstado.getState().alterado).toBe(false);
+  });
+
   it('começa limpo', () => {
     const e = useEstado.getState();
     expect(e.alterado).toBe(false);

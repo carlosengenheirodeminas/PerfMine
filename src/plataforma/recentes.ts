@@ -1,9 +1,12 @@
+import type { Tema } from '../ui/tema/tema';
+
 export const MAX_RECENTES = 10;
 
 export interface Preferencias {
   recentes: string[];
   litologias: string[];
   mudo: boolean;
+  tema: Tema;
 }
 
 /** Insere o caminho no topo, sem duplicatas (comparação sem diferenciar maiúsculas, como no Windows). */
@@ -23,5 +26,6 @@ export function normalizarPreferencias(json: unknown): Preferencias {
     recentes: listaDeTextos(obj.recentes).slice(0, MAX_RECENTES),
     litologias: listaDeTextos(obj.litologias),
     mudo: obj.mudo === true,
+    tema: obj.tema === 'escuro' ? 'escuro' : 'claro',
   };
 }

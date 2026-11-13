@@ -213,6 +213,7 @@ Barra lateral mostra as fases com indicador de concluída. Atalhos: Ctrl+S, Ctrl
 - Fonte pixelada (Press Start 2P, licença OFL) só em títulos e botões; fonte sem serifa legível e números tabulares em grades e formulários.
 - Sons 8-bit originais e curtos; padrão **ligados com volume baixo**, botão de mudo sempre visível; preferência lembrada pelo app.
 - Contraste AA nas áreas de dados; nada da estética nos PDFs.
+- Tema escuro opcional "Noite na cava" e faixas coloridas nos painéis de dados: ver `docs/superpowers/specs/2026-11-13-tema-escuro-design.md`.
 
 ## 12. Tratamento de erros
 

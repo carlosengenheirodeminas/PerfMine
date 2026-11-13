@@ -13,12 +13,38 @@
   gap: 16px;
   padding: 0 20px;
   border-bottom: var(--borda);
+  background: var(--cor-ceu);
   overflow: hidden;
+}
+
+/* estrelas de pepita: quadrados de 3 px; só aparecem no tema escuro */
+.pm-topo::before,
+.pm-cava::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  width: 3px;
+  height: 3px;
+  background: var(--cor-estrela);
+}
+
+.pm-topo::before {
+  left: 18%;
+  top: 10px;
+  box-shadow:
+    90px 30px 0 var(--cor-estrela),
+    210px 8px 0 var(--cor-estrela),
+    380px 40px 0 var(--cor-estrela),
+    520px 14px 0 var(--cor-estrela),
+    700px 44px 0 var(--cor-estrela),
+    860px 6px 0 var(--cor-estrela),
+    1010px 34px 0 var(--cor-estrela);
 }
 
 .pm-topo__nuvem {
   position: absolute;
   pointer-events: none;
+  opacity: var(--nuvem-opacidade);
 }
 
 .pm-marca {
@@ -49,8 +75,8 @@
 }
 
 .pm-chip {
-  background: var(--placa);
-  border: 2px solid var(--contorno);
+  background: var(--cor-placa);
+  border: 2px solid var(--cor-borda);
   padding: 3px 10px;
   font-weight: 600;
   font-size: 14px;
@@ -58,7 +84,7 @@
 
 .pm-chip b {
   font-weight: 400;
-  color: var(--rocha);
+  color: var(--cor-texto-2);
   margin-right: 6px;
 }
 
@@ -70,7 +96,8 @@
   z-index: 1;
 }
 
-.pm-topo__som {
+.pm-topo__som,
+.pm-topo__tema {
   padding: 6px 8px;
 }
 
@@ -86,9 +113,19 @@
   --s: 34px;
   --h: 96px;
   position: relative;
-  background: var(--ceu);
+  background: var(--cor-ceu);
   border-right: var(--borda);
   overflow: hidden;
+}
+
+.pm-cava::after {
+  left: 30px;
+  top: 14px;
+  box-shadow:
+    120px 22px 0 var(--cor-estrela),
+    210px 6px 0 var(--cor-estrela),
+    70px 60px 0 var(--cor-estrela),
+    170px 70px 0 var(--cor-estrela);
 }
 
 .pm-cava ol {
@@ -112,8 +149,8 @@
   top: calc(var(--h) - 6px);
   height: 900px;
   background:
-    linear-gradient(var(--laterita) 0 6px, var(--contorno) 6px 9px, transparent 9px),
-    repeating-linear-gradient(180deg, var(--rocha) 0 10px, #5f5046 10px 12px, var(--rocha) 12px 22px, var(--rocha-clara) 22px 24px);
+    linear-gradient(var(--laterita) 0 6px, var(--cor-borda) 6px 9px, transparent 9px),
+    repeating-linear-gradient(180deg, var(--cor-banco) 0 10px, var(--cor-banco-linha) 10px 12px, var(--cor-banco) 12px 22px, var(--cor-estrato) 22px 24px);
   border-right: var(--borda);
   z-index: 0;
 }
@@ -139,7 +176,7 @@
 
 /* ---------- área de trabalho ---------- */
 .pm-trabalho {
-  background: #fafcfd;
+  background: var(--cor-fundo);
   min-width: 0;
   min-height: 0;
   padding: 22px 24px 20px;
@@ -153,7 +190,7 @@
   max-width: 1100px;
   margin-bottom: 18px;
   padding: 10px 14px;
-  background: var(--placa);
+  background: var(--cor-placa);
   border: var(--borda);
   box-shadow: var(--sombra);
   font-weight: 600;
@@ -194,18 +231,18 @@
 
 .pm-placeholder h1 small {
   font: var(--display-12) / 1.3 var(--fonte-display);
-  color: var(--laterita);
+  color: var(--cor-laterita-texto);
 }
 
 .pm-placeholder p {
   margin: 0;
-  color: var(--rocha);
+  color: var(--cor-texto-2);
 }
 
 /* ---------- rodapé estratificado ---------- */
 .pm-estratos {
   border-top: var(--borda);
-  background: linear-gradient(var(--laterita) 0 8px, var(--rocha-clara) 8px 12px, var(--rocha) 12px 100%);
+  background: linear-gradient(var(--laterita) 0 8px, var(--cor-estrato) 8px 12px, var(--cor-banco) 12px 100%);
   position: relative;
 }
 
@@ -213,6 +250,6 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: repeating-linear-gradient(90deg, transparent 0 22px, rgba(43, 29, 23, 0.35) 22px 24px);
-  mask: linear-gradient(transparent 0 12px, #000 12px);
+  background: repeating-linear-gradient(90deg, transparent 0 22px, color-mix(in srgb, var(--cor-sombra) 35%, transparent) 22px 24px);
+  mask: linear-gradient(transparent 0 12px, black 12px);
 }

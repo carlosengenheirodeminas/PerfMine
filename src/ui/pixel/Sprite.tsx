@@ -21,7 +21,7 @@ type Props = SpriteProps & { mapa: readonly string[] };
 export function Sprite({ mapa, escala = 4 }: Props) {
   const altura = mapa.length;
   const largura = mapa[0].length;
-  const retangulos: { x: number; y: number; w: number; cor: string }[] = [];
+  const retangulos: { x: number; y: number; w: number; cor: string; contorno: boolean }[] = [];
   mapa.forEach((linha, y) => {
     let x = 0;
     while (x < linha.length) {
@@ -33,7 +33,7 @@ export function Sprite({ mapa, escala = 4 }: Props) {
       }
       let fim = x + 1;
       while (fim < linha.length && linha[fim] === ch) fim++;
-      retangulos.push({ x, y, w: fim - x, cor });
+      retangulos.push({ x, y, w: fim - x, cor, contorno: ch === 'k' });
       x = fim;
     }
   });
@@ -48,7 +48,7 @@ export function Sprite({ mapa, escala = 4 }: Props) {
       style={{ display: 'block' }}
     >
       {retangulos.map((r, i) => (
-        <rect key={i} x={r.x} y={r.y} width={r.w} height={1} fill={r.cor} />
+        <rect key={i} x={r.x} y={r.y} width={r.w} height={1} fill={r.cor} style={r.contorno ? { fill: 'var(--cor-sprite-contorno, ' + r.cor + ')' } : undefined} />
       ))}
     </svg>
   );

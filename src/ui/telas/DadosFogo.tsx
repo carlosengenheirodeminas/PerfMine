@@ -98,7 +98,7 @@ export function DadosFogo() {
       </header>
 
       <div className="pm-dados__grade">
-        <Painel titulo="Identificação">
+        <Painel titulo="Identificação" grupo="identificacao">
           <div className="pm-dados__campos">
             <Campo rotulo="Número do fogo" autoComplete="off" {...texto('numero')} />
             <Campo rotulo="Polígono" autoComplete="off" {...texto('poligono')} />
@@ -119,7 +119,7 @@ export function DadosFogo() {
           </div>
         </Painel>
 
-        <Painel titulo="Cotas e malha">
+        <Painel titulo="Cotas e malha" grupo="cotas">
           <div className="pm-dados__campos">
             <div className="pm-campo">
               <label htmlFor={idFuso} className="pm-campo__rotulo">
@@ -155,7 +155,7 @@ export function DadosFogo() {
           </div>
         </Painel>
 
-        <Painel titulo="Produção">
+        <Painel titulo="Produção" grupo="producao">
           <div className="pm-dados__campos">
             <CampoNumero
               rotulo="Diâmetro (produção)"
@@ -172,7 +172,7 @@ export function DadosFogo() {
           </div>
         </Painel>
 
-        <Painel titulo="Amortecimento">
+        <Painel titulo="Amortecimento" grupo="amortecimento">
           <div className="pm-dados__campos">
             <CampoNumero
               rotulo="Diâmetro (amortecimento)"
@@ -195,7 +195,7 @@ export function DadosFogo() {
           </div>
         </Painel>
 
-        <Painel titulo="Conferência">
+        <Painel titulo="Conferência" grupo="conferencia">
           <div className="pm-dados__campos">
             <CampoNumero rotulo="Tolerância" unidade="m" valor={fogo.tolerancia} aoMudar={(v) => atualizarFogo({ tolerancia: v })} />
           </div>

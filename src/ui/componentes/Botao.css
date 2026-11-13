@@ -2,8 +2,8 @@
   white-space: nowrap;
   border: var(--borda);
   box-shadow: var(--sombra);
-  background: var(--placa);
-  color: var(--contorno);
+  background: var(--cor-placa);
+  color: var(--cor-texto);
   font: var(--display-10) / 1.2 var(--fonte-display);
   padding: 10px 14px;
   border-radius: 0;
@@ -30,10 +30,10 @@
 
 .pm-botao--primario {
   background: var(--laterita);
-  color: #fff;
+  color: var(--cor-sobre-laterita);
 }
 
 .pm-botao--perigo {
   background: var(--status-nao-perfurado);
-  color: #fff;
+  color: var(--cor-sobre-laterita);
 }

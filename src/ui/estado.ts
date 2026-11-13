@@ -10,6 +10,8 @@ import { validarFuros } from '../core/validacao';
 import type { Problema } from '../core/validacao';
 import { folgaPadrao, poligonoAutomatico } from '../geo/poligono';
 
+import type { Tema } from './tema/tema';
+
 export type Tela = 'inicio' | 'dados' | 'furos' | 'mapa' | 'medicao' | 'imprimir';
 
 export interface EstadoApp {
@@ -18,6 +20,7 @@ export interface EstadoApp {
   alterado: boolean;
   tela: Tela;
   mudo: boolean;
+  tema: Tema;
   novo(): void;
   carregar(p: Projeto, caminho: string): void;
   marcarSalvo(caminho: string): void;
@@ -28,6 +31,7 @@ export interface EstadoApp {
   definirImagem(i: Projeto['imagem']): void;
   irPara(t: Tela): void;
   alternarMudo(): void;
+  alternarTema(): void;
 }
 
 export const useEstado = create<EstadoApp>((set) => ({
@@ -36,6 +40,7 @@ export const useEstado = create<EstadoApp>((set) => ({
   alterado: false,
   tela: 'inicio',
   mudo: false,
+  tema: 'claro',
   novo: () => set({ projeto: novoProjeto(), caminho: null, alterado: false }),
   carregar: (projeto, caminho) => set({ projeto, caminho, alterado: false }),
   marcarSalvo: (caminho) => set({ caminho, alterado: false }),
@@ -55,6 +60,7 @@ export const useEstado = create<EstadoApp>((set) => ({
   definirImagem: (imagem) => set((s) => ({ projeto: { ...s.projeto, imagem }, alterado: true })),
   irPara: (tela) => set({ tela }),
   alternarMudo: () => set((s) => ({ mudo: !s.mudo })),
+  alternarTema: () => set((s) => ({ tema: s.tema === 'escuro' ? 'claro' : 'escuro' })),
 }));
 
 export interface Calculos {

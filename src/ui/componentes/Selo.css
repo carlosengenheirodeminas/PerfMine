@@ -1,8 +1,9 @@
 .pm-selo {
   display: inline-flex;
   align-items: stretch;
-  border: 2px solid var(--contorno);
-  background: var(--placa);
+  border: 2px solid var(--cor-borda);
+  background: var(--cor-placa);
+  color: var(--cor-texto);
   font: 600 var(--texto-13) / var(--altura-linha) var(--fonte-texto);
   white-space: nowrap;
 }
@@ -13,7 +14,7 @@
   justify-content: center;
   min-width: 22px;
   padding: 0 4px;
-  border-right: 2px solid var(--contorno);
+  border-right: 2px solid var(--cor-borda);
   font-weight: 700;
   background: var(--selo-cor);
   color: var(--selo-texto, var(--contorno));
@@ -26,6 +27,6 @@
 .pm-selo--ok { --selo-cor: var(--status-ok); }
 .pm-selo--raso { --selo-cor: var(--status-raso); }
 .pm-selo--profundo { --selo-cor: var(--status-profundo); }
-.pm-selo--nao_perfurado { --selo-cor: var(--status-nao-perfurado); --selo-texto: #fff; }
-.pm-selo--fechado { --selo-cor: var(--status-fechado); --selo-texto: #fff; }
+.pm-selo--nao_perfurado { --selo-cor: var(--status-nao-perfurado); --selo-texto: var(--cor-sobre-laterita); }
+.pm-selo--fechado { --selo-cor: var(--status-fechado); --selo-texto: var(--cor-sobre-laterita); }
 .pm-selo--nao_medido { --selo-cor: var(--status-nao-medido); }

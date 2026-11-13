@@ -10,6 +10,38 @@
   --placa: #ffffff;
   --placa-alt: #eef6fa;
 
+  /* papéis (tema claro). Cada papel é redefinido em :root[data-tema='escuro'].
+     A paleta acima nunca muda; só os papéis mudam de valor entre os temas. */
+  --cor-fundo: #eef6fa;
+  --cor-placa: #ffffff;
+  --cor-placa-alt: #eef6fa;
+  --cor-campo: #ffffff;
+  --cor-texto: #2b1d17;
+  --cor-texto-2: #6b5a4e;
+  --cor-borda: #2b1d17;
+  --cor-sombra: #2b1d17;
+  --cor-ceu: var(--ceu);
+  --cor-estrela: transparent;
+  --nuvem-opacidade: 1;
+  --cor-banco: var(--rocha);
+  --cor-banco-linha: #5f5046;
+  --cor-estrato: var(--rocha-clara);
+  --cor-laterita-texto: #b5462b;
+  --cor-sobre-laterita: #ffffff;
+  --cor-sprite-contorno: #2b1d17;
+
+  /* faixas dos painéis: uma cor por grupo */
+  --faixa-identificacao: var(--laterita);
+  --faixa-identificacao-texto: #ffffff;
+  --faixa-cotas: var(--rocha);
+  --faixa-cotas-texto: #ffffff;
+  --faixa-producao: var(--ceu);
+  --faixa-producao-texto: var(--contorno);
+  --faixa-amortecimento: var(--pepita);
+  --faixa-amortecimento-texto: var(--contorno);
+  --faixa-conferencia: var(--rocha-clara);
+  --faixa-conferencia-texto: var(--contorno);
+
   /* status da conferência (sempre acompanhados de letra) */
   --status-ok: #2e9e44;
   --status-raso: #e8b500;
@@ -34,9 +66,32 @@
 
   /* forma e profundidade */
   --largura-contorno: 3px;
-  --borda: var(--largura-contorno) solid var(--contorno);
-  --sombra: 4px 4px 0 var(--contorno);
-  --sombra-pressionada: 2px 2px 0 var(--contorno);
+  --borda: var(--largura-contorno) solid var(--cor-borda);
+  --sombra: 4px 4px 0 var(--cor-sombra);
+  --sombra-pressionada: 2px 2px 0 var(--cor-sombra);
   /* anel interno escuro: junto com o contorno pepita, o foco aparece em qualquer fundo */
-  --anel-foco: 0 0 0 2px var(--contorno);
+  --anel-foco: 0 0 0 2px var(--cor-sombra);
+}
+
+/* Tema escuro "Noite na cava". Spec: docs/superpowers/specs/2026-11-13-tema-escuro-design.md */
+:root[data-tema='escuro'] {
+  color-scheme: dark;
+  --cor-fundo: #16120f;
+  --cor-placa: #241d18;
+  --cor-placa-alt: #2d2520;
+  --cor-campo: #1a1512;
+  --cor-texto: #f4ece4;
+  --cor-texto-2: #c9b8a8;
+  --cor-borda: #8a7666;
+  --cor-sombra: #000000;
+  --cor-ceu: #1d2b4a;
+  --cor-estrela: var(--pepita);
+  --nuvem-opacidade: 0.2;
+  --cor-banco: #4a3d35;
+  --cor-banco-linha: #3d322b;
+  --cor-estrato: #6b5a4e;
+  --cor-laterita-texto: #e2775a;
+  --cor-sprite-contorno: #8a7666;
+  --faixa-producao: #2f4a78;
+  --faixa-producao-texto: #f4ece4;
 }

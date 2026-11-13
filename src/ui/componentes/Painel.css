@@ -1,5 +1,6 @@
 .pm-painel {
-  background: var(--placa);
+  background: var(--cor-placa);
+  color: var(--cor-texto);
   border: var(--borda);
   box-shadow: var(--sombra);
   min-height: 0;
@@ -12,6 +13,8 @@
   margin: 0;
   padding: 12px 14px;
   border-bottom: var(--borda);
+  background: var(--faixa, var(--cor-placa));
+  color: var(--faixa-texto, var(--cor-texto));
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -20,5 +23,30 @@
 
 .pm-painel__detalhe {
   font: 600 var(--texto-13) / var(--altura-linha) var(--fonte-texto);
-  color: var(--rocha);
+  color: inherit;
+}
+
+.pm-painel--identificacao {
+  --faixa: var(--faixa-identificacao);
+  --faixa-texto: var(--faixa-identificacao-texto);
+}
+
+.pm-painel--cotas {
+  --faixa: var(--faixa-cotas);
+  --faixa-texto: var(--faixa-cotas-texto);
+}
+
+.pm-painel--producao {
+  --faixa: var(--faixa-producao);
+  --faixa-texto: var(--faixa-producao-texto);
+}
+
+.pm-painel--amortecimento {
+  --faixa: var(--faixa-amortecimento);
+  --faixa-texto: var(--faixa-amortecimento-texto);
+}
+
+.pm-painel--conferencia {
+  --faixa: var(--faixa-conferencia);
+  --faixa-texto: var(--faixa-conferencia-texto);
 }

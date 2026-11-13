@@ -19,8 +19,8 @@
   min-width: 0;
   border: var(--borda);
   border-radius: 0;
-  background: var(--placa);
-  color: var(--contorno);
+  background: var(--cor-campo);
+  color: var(--cor-texto);
   font: var(--texto-15) / var(--altura-linha) var(--fonte-texto);
   font-variant-numeric: tabular-nums;
   padding: 6px 10px;
@@ -37,7 +37,7 @@
 
 .pm-campo__unidade {
   font: 600 var(--texto-13) / var(--altura-linha) var(--fonte-texto);
-  color: var(--rocha);
+  color: var(--cor-texto-2);
 }
 
 .pm-campo__erro {

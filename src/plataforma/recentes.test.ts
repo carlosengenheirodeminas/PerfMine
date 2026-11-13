@@ -31,7 +31,7 @@ describe('adicionarRecente', () => {
 });
 
 describe('normalizarPreferencias', () => {
-  const padrao = { recentes: [], litologias: [], mudo: false };
+  const padrao = { recentes: [], litologias: [], mudo: false, tema: 'claro' };
 
   it('lixo vira o padrao', () => {
     expect(normalizarPreferencias(null)).toEqual(padrao);
@@ -41,11 +41,12 @@ describe('normalizarPreferencias', () => {
   });
 
   it('objeto parcial e mesclado com o padrao', () => {
-    expect(normalizarPreferencias({ mudo: true })).toEqual({ recentes: [], litologias: [], mudo: true });
+    expect(normalizarPreferencias({ mudo: true })).toEqual({ recentes: [], litologias: [], mudo: true, tema: 'claro' });
     expect(normalizarPreferencias({ recentes: ['a.perf'] })).toEqual({
       recentes: ['a.perf'],
       litologias: [],
       mudo: false,
+      tema: 'claro',
     });
   });
 
@@ -54,7 +55,14 @@ describe('normalizarPreferencias', () => {
       recentes: ['a', 'b'],
       litologias: [],
       mudo: false,
+      tema: 'claro',
     });
+  });
+
+  it('aceita apenas claro e escuro como tema', () => {
+    expect(normalizarPreferencias({ tema: 'escuro' }).tema).toBe('escuro');
+    expect(normalizarPreferencias({ tema: 'azul' }).tema).toBe('claro');
+    expect(normalizarPreferencias({}).tema).toBe('claro');
   });
 
   it('limita recentes a 10', () => {

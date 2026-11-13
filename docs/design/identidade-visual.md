@@ -41,6 +41,41 @@ Cores de status (conferência). Sempre acompanhadas de **letra**, nunca só cor:
 
 Contraste: o texto `--contorno` sobre `--placa` passa AAA. Sobre `--laterita`, use texto branco (passa AA em 14 px bold ou maior).
 
+## Faixas dos painéis
+
+Todo painel de dados tem a faixa do título colorida; a cor identifica o **grupo**, igual nos dois temas (spec: `docs/superpowers/specs/2026-11-13-tema-escuro-design.md`). No código: `<Painel grupo="...">` aplica `pm-painel--<grupo>`, que lê `--faixa-<grupo>` e `--faixa-<grupo>-texto`.
+
+| Grupo | Faixa | Texto |
+|---|---|---|
+| `identificacao` | laterita `#B5462B` | branco |
+| `cotas` | rocha `#6B5A4E` | branco |
+| `producao` | céu `#8FD3F4` (escuro: `#2F4A78`) | contorno (escuro: `#F4ECE4`) |
+| `amortecimento` | pepita `#F2C14E` | contorno |
+| `conferencia` | rocha-clara `#A08C7A` | contorno |
+
+Telas novas: cada painel de dados recebe a prop `grupo` do seu grupo. Contraste do texto sobre a faixa ≥ 4,5:1 nos dois temas (conferido em `src/ui/tema/cores.test.ts`).
+
+## Tema escuro "Noite na cava"
+
+Opcional: o usuário escolhe no botão lua/sol do cabeçalho (ao lado do som). Padrão: claro. A escolha fica nas preferências (`tema`) e numa cópia síncrona em `localStorage` (`perfmine.tema`) que `src/main.tsx` aplica antes da primeira tela, para não piscar branco. O atributo `data-tema="escuro"` na raiz do documento redefine os tokens de **papel** de `tokens.css`; nenhuma folha de estilo usa cor fixa fora de `tokens.css` (os sprites têm a sua paleta).
+
+| Papel (token) | Claro | Escuro |
+|---|---|---|
+| fundo da área de trabalho (`--cor-fundo`) | `#EEF6FA` | `#16120F` |
+| superfície (`--cor-placa`) | `#FFFFFF` | `#241D18` |
+| listra alternada (`--cor-placa-alt`) | `#EEF6FA` | `#2D2520` |
+| campo de entrada (`--cor-campo`) | `#FFFFFF` | `#1A1512` |
+| texto (`--cor-texto`) | `#2B1D17` | `#F4ECE4` |
+| texto secundário (`--cor-texto-2`) | `#6B5A4E` | `#C9B8A8` |
+| contorno (`--cor-borda`) | `#2B1D17` | `#8A7666` |
+| sombra dura (`--cor-sombra`) | `#2B1D17` | `#000000` |
+| céu (`--cor-ceu`) | `#8FD3F4` | `#1D2B4A` + estrelas de pepita |
+| bancos / estratos (`--cor-banco` / `--cor-estrato`) | `#6B5A4E` / `#A08C7A` | `#4A3D35` / `#6B5A4E` |
+| laterita como texto (`--cor-laterita-texto`) | `#B5462B` | `#E2775A` |
+| contorno dos sprites (`--cor-sprite-contorno`) | `#2B1D17` | `#8A7666` |
+
+Laterita como fundo (botão Salvar, crista dos bancos, faixa Identificação) e pepita (fase ativa, foco, estrelas) não mudam. Cores de status são iguais nos dois temas. Nuvens ficam a 20% de opacidade no escuro. Sem animação na troca. PDFs continuam em preto e branco.
+
 ## Tipografia
 
 - **Display: Press Start 2P** (OFL). Só em: nome do app, títulos de tela, número da fase (1-2) e rótulos de botão. Tamanhos de 10, 12 e 16 px, sempre em múltiplos de 2 px e nunca abaixo de 10 px. Sem caixa-alta forçada (a fonte já é chamativa).
