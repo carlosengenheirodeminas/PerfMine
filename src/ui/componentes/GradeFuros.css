@@ -9,12 +9,26 @@
   outline-offset: -3px;
 }
 
+/* Larguras explícitas em ch: cada coluna comporta o maior valor típico, com folga.
+   (a caixa de digitação não conta no cálculo automático, por isso o layout é fixo) */
 .pm-furos__tabela {
+  --folga: 22px; /* padding da célula + borda e padding da caixa */
+  table-layout: fixed;
   border-collapse: collapse;
   width: 100%;
-  min-width: 600px;
+  min-width: calc(38ch + 5 * var(--folga) + 3ch + 14px + 10ch + 40px + 36px);
   font-variant-numeric: tabular-nums;
 }
+
+/* ch = largura do dígito "0" na fonte da tabela; vírgula e ponto são mais estreitos, o que dá folga */
+.pm-furos__col-n { width: calc(3ch + 14px); }
+.pm-furos__col-nome { width: calc(6ch + var(--folga)); }       /* RB12, F-01 */
+.pm-furos__col-norte { width: calc(10ch + var(--folga)); }     /* 8.273.100,50 */
+.pm-furos__col-leste { width: calc(9ch + var(--folga)); }      /* 834.000,00 */
+.pm-furos__col-cota { width: calc(7ch + var(--folga)); }       /* 1.234,56 */
+.pm-furos__col-tipo { width: calc(10ch + 40px); }              /* símbolo + Amortecimento */
+.pm-furos__col-prof { width: calc(6ch + var(--folga)); }       /* 25,5 */
+.pm-furos__col-apagar { width: 36px; }
 
 .pm-furos__tabela th {
   position: sticky;
@@ -23,13 +37,13 @@
   background: var(--cor-placa);
   text-align: right;
   font: 700 var(--texto-13) / var(--altura-linha) var(--fonte-texto);
-  padding: 8px 10px;
+  padding: 8px 6px;
   border-bottom: 2px solid var(--cor-borda);
-  white-space: nowrap;
+  vertical-align: bottom;
 }
 
 .pm-furos__tabela td {
-  padding: 3px 10px;
+  padding: 3px 6px;
   text-align: right;
   border-bottom: 1px solid color-mix(in srgb, var(--cor-estrato) 40%, transparent);
 }
@@ -50,7 +64,6 @@
 }
 
 .pm-furos__n {
-  width: 36px;
   color: var(--cor-texto-2);
   font-size: var(--texto-13);
 }
@@ -69,7 +82,7 @@
   font: inherit;
   color: inherit;
   width: 100%;
-  min-width: 70px;
+  min-width: 0;
   box-sizing: border-box;
   text-align: inherit;
   background: transparent;
@@ -103,6 +116,7 @@
   gap: 8px;
   font-size: var(--texto-13);
   white-space: nowrap;
+  max-width: 100%;
 }
 
 .pm-furos__prof {
@@ -110,7 +124,6 @@
 }
 
 .pm-furos__apagar {
-  width: 36px;
   text-align: center;
 }
 

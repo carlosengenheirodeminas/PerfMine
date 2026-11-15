@@ -1,11 +1,12 @@
 import { memo, useMemo, useRef, useState } from 'react';
-import type { KeyboardEvent, ReactElement } from 'react';
-import { normalizarNome, ROTULO_TIPO } from '../../core/furos';
+import type { KeyboardEvent } from 'react';
+import { normalizarNome, ROTULO_TIPO, ROTULO_TIPO_CURTO } from '../../core/furos';
 import type { Furo, TipoFuro } from '../../core/tipos';
 import { lerNumeroBR } from '../../saidas/importacao';
 import { apagarFuro, atualizarCelula } from '../acoesFuros';
 import type { ColunaFuro } from '../acoesFuros';
 import { useCalculos, useEstado } from '../estado';
+import { SimboloTipo } from './SimboloTipo';
 import './GradeFuros.css';
 
 export const idCelula = (coluna: ColunaFuro, linha: number) => `pm-furos-${coluna}-${linha}`;
@@ -15,22 +16,6 @@ const fmt = (n: number, min: number, max = min) =>
 /** Texto de edição: vírgula decimal, sem separador de milhar. */
 const fmtEdicao = (n: number) =>
   Number.isFinite(n) ? n.toLocaleString('pt-BR', { useGrouping: false, maximumFractionDigits: 6 }) : '';
-
-function SimboloTipo({ tipo }: { tipo: TipoFuro }) {
-  // Mesmos símbolos do croqui; a cor segue o texto do tema.
-  const formas: Record<TipoFuro, ReactElement> = {
-    producao: <circle cx="7" cy="7" r="5" fill="currentColor" />,
-    extra: <circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" strokeWidth="2" />,
-    regularizacao_praca: <rect x="2" y="2" width="10" height="10" fill="currentColor" />,
-    regularizacao_pe: <rect x="2.5" y="2.5" width="9" height="9" fill="none" stroke="currentColor" strokeWidth="2" />,
-    amortecimento: <path d="M7 1.5 L12.5 12 H1.5Z" fill="currentColor" />,
-  };
-  return (
-    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" className="pm-furos__simbolo">
-      {formas[tipo]}
-    </svg>
-  );
-}
 
 interface CelulaProps {
   linha: number; // 1-based
@@ -124,9 +109,10 @@ const Linha = memo(function Linha({ furo, linha, tipo, profundidade, erro }: Lin
         <Celula linha={linha} coluna="cota" valor={furo.cota} aoConfirmar={confirmar} />
       </td>
       <td className="pm-furos__esq">
-        <span className="pm-furos__tipo">
+        <span className="pm-furos__tipo" title={ROTULO_TIPO[tipo]}>
           <SimboloTipo tipo={tipo} />
-          {ROTULO_TIPO[tipo]}
+          <span aria-hidden="true">{ROTULO_TIPO_CURTO[tipo]}</span>
+          <span className="pm-furos__so-leitor">{ROTULO_TIPO[tipo]}</span>
         </span>
       </td>
       <td className="pm-furos__prof">{Number.isFinite(profundidade) ? fmt(profundidade, 1) : '—'}</td>
@@ -174,6 +160,16 @@ export function GradeFuros() {
       aria-label="Grade de furos: cole aqui com Ctrl+V"
     >
       <table className="pm-furos__tabela">
+        <colgroup>
+          <col className="pm-furos__col-n" />
+          <col className="pm-furos__col-nome" />
+          <col className="pm-furos__col-norte" />
+          <col className="pm-furos__col-leste" />
+          <col className="pm-furos__col-cota" />
+          <col className="pm-furos__col-tipo" />
+          <col className="pm-furos__col-prof" />
+          <col className="pm-furos__col-apagar" />
+        </colgroup>
         <thead>
           <tr>
             <th scope="col" className="pm-furos__esq">
@@ -188,7 +184,7 @@ export function GradeFuros() {
             <th scope="col" className="pm-furos__esq">
               Tipo
             </th>
-            <th scope="col">Prof. objetiva (m)</th>
+            <th scope="col" className="pm-furos__th-prof">Prof. objetiva (m)</th>
             <th scope="col" className="pm-furos__apagar">
               <span className="pm-furos__so-leitor">Apagar</span>
             </th>

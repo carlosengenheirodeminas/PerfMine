@@ -48,6 +48,15 @@ export function calcularTotais(furos: Furo[], fogo: ParametrosFogo): Totais {
   return t;
 }
 
+/** Rótulo curto para a coluna Tipo da grade (o completo fica em ROTULO_TIPO). */
+export const ROTULO_TIPO_CURTO: Record<TipoFuro, string> = {
+  producao: 'Produção',
+  extra: 'Extra',
+  regularizacao_praca: 'Reg. praça',
+  regularizacao_pe: 'Reg. pé',
+  amortecimento: 'Amortecimento',
+};
+
 export const ROTULO_TIPO: Record<TipoFuro, string> = {
   producao: 'Produção',
   extra: 'Extra',
