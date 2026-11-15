@@ -11,9 +11,25 @@ interface EstadoMensagem {
   limpar(): void;
 }
 
-/** Área de mensagens da casca: resultado de salvar e abrir. */
-export const useMensagens = create<EstadoMensagem>((set) => ({
+/** Informações somem sozinhas; erros ficam até serem fechados. */
+export const PRAZO_INFO_MS = 6000;
+
+let prazo: ReturnType<typeof setTimeout> | undefined;
+
+/** Área de mensagens da casca: resultado de salvar, abrir e importar. */
+export const useMensagens = create<EstadoMensagem>((set, get) => ({
   mensagem: null,
-  avisar: (mensagem) => set({ mensagem }),
-  limpar: () => set({ mensagem: null }),
+  avisar: (mensagem) => {
+    clearTimeout(prazo);
+    set({ mensagem });
+    if (mensagem.tipo === 'info') {
+      prazo = setTimeout(() => {
+        if (get().mensagem === mensagem) set({ mensagem: null });
+      }, PRAZO_INFO_MS);
+    }
+  },
+  limpar: () => {
+    clearTimeout(prazo);
+    set({ mensagem: null });
+  },
 }));

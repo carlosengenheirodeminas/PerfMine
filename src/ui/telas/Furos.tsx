@@ -1,11 +1,14 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { importarPlanilha, limparFuros, tratarColagem, useImportacoes } from '../acoesFuros';
 import { Botao } from '../componentes/Botao';
 import { GradeFuros, idCelula } from '../componentes/GradeFuros';
 import { LegendaNomes } from '../componentes/Legenda';
 import { Painel } from '../componentes/Painel';
 import { PainelTotais, textoFuros } from '../componentes/PainelTotais';
+import { ResumoFuros } from '../componentes/ResumoFuros';
+import type { Sobreposto } from '../componentes/ResumoFuros';
 import { useCalculos, useEstado } from '../estado';
+import { useCompacto } from '../useCompacto';
 import './DadosFogo.css';
 import './Furos.css';
 
@@ -58,6 +61,14 @@ export function Furos() {
   const contador = useImportacoes((s) => s.n);
   const base = useRef(contador);
   const pisca = contador - base.current;
+  const compacto = useCompacto();
+  // Janela pequena: Problemas e Legenda abrem por cima da grade, um de cada vez.
+  const [aberto, setAberto] = useState<Sobreposto>(total === 0 ? 'legenda' : null);
+  const vazia = total === 0;
+  useEffect(() => {
+    if (!vazia) setAberto((a) => (a === 'legenda' ? null : a)); // chegou o primeiro furo: a grade volta a ficar livre
+  }, [vazia]);
+  const alternar = (qual: Exclude<Sobreposto, null>) => setAberto((a) => (a === qual ? null : qual));
 
   // Com a grade vazia, o foco vai para ela (teclado); a colagem não depende disso.
   useEffect(() => {
@@ -71,7 +82,7 @@ export function Furos() {
   }, []);
 
   return (
-    <div className="pm-furos">
+    <div className={compacto ? 'pm-furos pm-furos--compacto' : 'pm-furos'}>
       <header className="pm-tela__cab">
         <h1>
           <small>1-2</small>Furos
@@ -85,15 +96,30 @@ export function Furos() {
         </div>
       </header>
 
+      {compacto && (
+        <div className="pm-furos__faixa">
+          <ResumoFuros aberto={aberto} aoAlternar={alternar} />
+          {aberto && (
+            <div className="pm-furos__sobreposto">
+              {aberto === 'problemas' ? <PainelProblemas /> : <LegendaNomes aberta />}
+            </div>
+          )}
+        </div>
+      )}
+
       <div className="pm-furos__corpo">
         <Painel titulo="Lista de furos" detalhe={textoFuros(total)} grupo="furos" className="pm-furos__painel">
           <GradeFuros />
         </Painel>
-        <div className="pm-furos__lado">
-          <PainelTotais pisca={pisca} />
-          <PainelProblemas />
-          <LegendaNomes aberta={total === 0} />
-        </div>
+        {!compacto && (
+          <div className="pm-furos__lado">
+            {/* com a grade vazia a legenda vem primeiro: é o que o aluno precisa ler antes de colar */}
+            {vazia && <LegendaNomes aberta />}
+            <PainelTotais pisca={pisca} />
+            <PainelProblemas />
+            {!vazia && <LegendaNomes aberta={false} />}
+          </div>
+        )}
       </div>
     </div>
   );

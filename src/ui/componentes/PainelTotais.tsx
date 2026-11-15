@@ -4,7 +4,7 @@ import { Pepita } from '../pixel';
 import { Painel } from './Painel';
 import './PainelTotais.css';
 
-const nf = (n: number, min: number, max: number) =>
+export const nf = (n: number, min: number, max: number) =>
   n.toLocaleString('pt-BR', { minimumFractionDigits: min, maximumFractionDigits: max });
 
 export const textoFuros = (n: number) => `${n} ${n === 1 ? 'furo' : 'furos'}`;

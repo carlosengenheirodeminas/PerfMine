@@ -381,3 +381,46 @@ describe('Furos: tipo e legenda', () => {
     expect(legenda.querySelector('details')?.open).toBe(false);
   });
 });
+
+describe('Furos em janela pequena', () => {
+  function janelaPequena() {
+    vi.stubGlobal('matchMedia', (q: string) => ({
+      matches: true,
+      media: q,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+  }
+  const restaurar = () => vi.unstubAllGlobals();
+
+  it('mostra o resumo em uma linha e abre Problemas por cima da grade', async () => {
+    janelaPequena();
+    try {
+      const user = userEvent.setup();
+      carregar(furosGabarito.slice(0, 3));
+      render(<Furos />);
+      expect(screen.queryByRole('region', { name: /Totais/ })).toBeNull();
+      const resumo = screen.getByRole('group', { name: /Resumo dos furos/ });
+      expect(within(resumo).getByText(/3 furos/)).toBeTruthy();
+      expect(screen.queryByRole('region', { name: /Problemas/ })).toBeNull();
+      await user.click(within(resumo).getByRole('button', { name: /erros? · \d+ avisos?/ }));
+      expect(screen.getByRole('region', { name: /Problemas/ })).toBeTruthy();
+      await user.click(within(resumo).getByRole('button', { name: /Nomes dos furos/ }));
+      expect(screen.queryByRole('region', { name: /Problemas/ })).toBeNull();
+      expect(screen.getByRole('region', { name: /Nomes dos furos/ })).toBeTruthy();
+    } finally {
+      restaurar();
+    }
+  });
+
+  it('com a grade vazia a legenda começa aberta por cima da grade', () => {
+    janelaPequena();
+    try {
+      render(<Furos />);
+      const legenda = screen.getByRole('region', { name: /Nomes dos furos/ });
+      expect(legenda.querySelector('details')?.open).toBe(true);
+    } finally {
+      restaurar();
+    }
+  });
+});

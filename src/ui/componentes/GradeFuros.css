@@ -10,25 +10,35 @@
 }
 
 /* Larguras explícitas em ch: cada coluna comporta o maior valor típico, com folga.
-   (a caixa de digitação não conta no cálculo automático, por isso o layout é fixo) */
+   (a caixa de digitação não conta no cálculo automático, por isso o layout é fixo)
+   ch = largura do dígito "0"; vírgula e ponto são mais estreitos, o que dá folga extra.
+   --folga = padding da célula (12) + borda da caixa (4) + padding da caixa (8). */
 .pm-furos__tabela {
-  --folga: 22px; /* padding da célula + borda e padding da caixa */
+  --folga: 24px;
+  --l-n: calc(3ch + 14px);
+  --l-nome: calc(6ch + var(--folga)); /* RB12, F-01 */
+  --l-norte: calc(10ch + var(--folga)); /* 8.273.100,50 */
+  --l-leste: calc(9ch + var(--folga)); /* 834.000,00 */
+  --l-cota: calc(7ch + var(--folga)); /* 1.234,56 */
+  --l-tipo: calc(10ch + 40px); /* símbolo + Amortecimento */
+  --l-prof: calc(6ch + var(--folga)); /* 25,5 */
+  --l-apagar: 36px;
   table-layout: fixed;
   border-collapse: collapse;
   width: 100%;
-  min-width: calc(38ch + 5 * var(--folga) + 3ch + 14px + 10ch + 40px + 36px);
+  /* a soma vem das mesmas variáveis das colunas: não há número duplicado */
+  min-width: calc(var(--l-n) + var(--l-nome) + var(--l-norte) + var(--l-leste) + var(--l-cota) + var(--l-tipo) + var(--l-prof) + var(--l-apagar));
   font-variant-numeric: tabular-nums;
 }
 
-/* ch = largura do dígito "0" na fonte da tabela; vírgula e ponto são mais estreitos, o que dá folga */
-.pm-furos__col-n { width: calc(3ch + 14px); }
-.pm-furos__col-nome { width: calc(6ch + var(--folga)); }       /* RB12, F-01 */
-.pm-furos__col-norte { width: calc(10ch + var(--folga)); }     /* 8.273.100,50 */
-.pm-furos__col-leste { width: calc(9ch + var(--folga)); }      /* 834.000,00 */
-.pm-furos__col-cota { width: calc(7ch + var(--folga)); }       /* 1.234,56 */
-.pm-furos__col-tipo { width: calc(10ch + 40px); }              /* símbolo + Amortecimento */
-.pm-furos__col-prof { width: calc(6ch + var(--folga)); }       /* 25,5 */
-.pm-furos__col-apagar { width: 36px; }
+.pm-furos__col-n { width: var(--l-n); }
+.pm-furos__col-nome { width: var(--l-nome); }
+.pm-furos__col-norte { width: var(--l-norte); }
+.pm-furos__col-leste { width: var(--l-leste); }
+.pm-furos__col-cota { width: var(--l-cota); }
+.pm-furos__col-tipo { width: var(--l-tipo); }
+.pm-furos__col-prof { width: var(--l-prof); }
+.pm-furos__col-apagar { width: var(--l-apagar); }
 
 .pm-furos__tabela th {
   position: sticky;

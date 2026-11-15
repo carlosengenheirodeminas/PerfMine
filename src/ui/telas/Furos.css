@@ -99,43 +99,69 @@
   color: var(--cor-texto);
 }
 
-/* Abaixo de 1280 px os painéis laterais passam para baixo da grade: ela ganha a largura toda. */
-@media (max-width: 1279px) {
-  .pm-furos__corpo {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) auto;
-    gap: 12px;
-  }
+/* Janelas pequenas (menos de 1280 px de largura ou 720 px de altura): o resumo vira uma linha,
+   Problemas e Legenda abrem por cima da grade e as linhas ficam mais baixas. */
+.pm-furos--compacto .pm-tela__cab {
+  margin-bottom: 8px;
+}
 
-  .pm-furos__lado {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    grid-template-rows: minmax(0, 1fr);
-    gap: 12px;
-    max-height: 150px;
-    overflow-y: visible;
-    padding: 0;
-  }
+.pm-furos--compacto .pm-tela__cab p {
+  display: none;
+}
 
-  .pm-furos__lado > .pm-painel {
-    overflow: auto;
-    min-height: 0;
-  }
+.pm-furos--compacto .pm-furos__corpo {
+  grid-template-columns: minmax(0, 1fr);
+}
 
-  .pm-furos__lado .pm-painel__titulo {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-  }
+.pm-furos__faixa {
+  position: relative;
+  margin-bottom: 10px;
+}
 
-  /* o texto de apoio já está na grade vazia; o espaço vertical vale mais aqui */
-  .pm-furos .pm-tela__cab {
-    margin-bottom: 10px;
-  }
+.pm-furos__sobreposto {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  max-height: calc(100vh - 220px);
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+}
 
-  .pm-furos .pm-tela__cab p {
-    display: none;
-  }
+.pm-furos__sobreposto > .pm-painel {
+  min-height: min-content;
+  flex: none;
+}
+
+.pm-furos--compacto .pm-problemas__lista {
+  max-height: none;
+}
+
+.pm-furos--compacto .pm-furos__celula {
+  padding-top: 1px;
+  padding-bottom: 1px;
+}
+
+.pm-furos--compacto .pm-furos__tabela td {
+  padding-top: 1px;
+  padding-bottom: 1px;
+}
+
+.pm-furos--compacto .pm-furos__tabela th {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+.pm-trabalho:has(.pm-furos--compacto) {
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+
+.pm-trabalho:has(.pm-furos--compacto) .pm-mensagem {
+  margin-bottom: 8px;
+  padding: 6px 12px;
 }
 
 /* Totais e Legenda nunca encolhem abaixo do conteúdo; quem cede espaço é a lista de problemas. */
@@ -147,4 +173,13 @@
 .pm-furos__lado > .pm-problemas {
   flex: 1 1 140px;
   min-height: 140px;
+}
+
+.pm-furos--compacto .pm-furos__painel .pm-painel__titulo {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+.pm-trabalho:has(.pm-furos--compacto) {
+  padding-bottom: 8px;
 }

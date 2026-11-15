@@ -2,23 +2,34 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
-// 21 furos no formato do Excel do Cadu: vírgula decimal e milhar com ponto.
-const TEXTO = Array.from({ length: 21 }, (_, i) => {
-  const n = 8002171.02 + i * 7.5;
-  const f = (v: number) => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  return [`F-${String(i + 1).padStart(2, '0')}`, f(n), f(834000 + i * 5), f(195.85 + i * 0.1)].join('\t');
-}).join('\n');
+const fmt = (v: number) => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+// 21 furos no formato do Excel do Cadu. A primeira linha traz os maiores valores típicos
+// (RB12, 8.273.100,50, 834.000,00, 1.234,56); a cota objetiva 1209 dá profundidades de 2 dígitos.
+const TEXTO = Array.from({ length: 21 }, (_, i) =>
+  i === 0
+    ? ['RB12', '8.273.100,50', '834.000,00', '1.234,56'].join('\t')
+    : [`F-${String(i + 1).padStart(2, '0')}`, fmt(8002171.02 + i * 7.5), fmt(834000 + i * 5), fmt(1234 - i * 0.1)].join('\t'),
+).join('\n');
 
 const JANELAS: [number, number][] = [
   [1024, 640],
+  [1093, 600],
   [1508, 732],
   [1885, 915],
 ];
 
-async function prepararTela(page: Page) {
+async function abrirFuros(page: Page) {
   await page.goto('/');
   await page.getByRole('button', { name: /Novo fogo/ }).click();
+  await page.getByRole('button', { name: /Dados/ }).first().click();
+  const cota = page.getByLabel('Cota objetiva');
+  await cota.fill('1209');
+  await cota.blur();
   await page.getByRole('button', { name: /Furos/ }).first().click();
+}
+
+async function colar(page: Page) {
   await page.evaluate((t) => {
     const dt = new DataTransfer();
     dt.setData('text/plain', t);
@@ -28,46 +39,101 @@ async function prepararTela(page: Page) {
 }
 
 for (const [w, h] of JANELAS) {
-  test(`grade de furos sem cortes em ${w} x ${h}`, async ({ page }) => {
+  test(`grade de furos sem cortes e com linhas visíveis em ${w} x ${h}`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
-    await prepararTela(page);
+    await abrirFuros(page);
+    await colar(page);
+    await expect(page.getByRole('status')).toBeVisible(); // "21 furos importados." na tela
 
     const m = await page.evaluate(() => {
       const rol = document.querySelector('.pm-furos__rolagem') as HTMLElement;
       const tabela = document.querySelector('.pm-furos__tabela') as HTMLElement;
       const trabalho = document.querySelector('.pm-trabalho') as HTMLElement;
       const canvas = document.createElement('canvas').getContext('2d')!;
-      const cortes: string[] = [];
-      const linha = document.querySelector('.pm-furos__linha') as HTMLElement;
-      // Norte, Leste, Cota (caixas de digitação) e Prof. objetiva (célula de texto)
-      const campos = [...linha.querySelectorAll('input')].slice(1) as HTMLInputElement[];
-      const alvos: [string, HTMLElement, string][] = campos.map((i) => [i.getAttribute('aria-label')!, i, i.value]);
-      alvos.push(['Prof. objetiva', linha.querySelector('.pm-furos__prof') as HTMLElement, '25,5']);
-      for (const [nome, el, texto] of alvos) {
+      const linhas = [...document.querySelectorAll('.pm-furos__linha')] as HTMLElement[];
+
+      // Para cada coluna, o texto MAIS LARGO entre todas as linhas contra a área de conteúdo da célula.
+      const colunas: Record<string, { texto: string; largura: number; interna: number }> = {};
+      const registrar = (nome: string, el: HTMLElement, texto: string) => {
         const cs = getComputedStyle(el);
         canvas.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+        const largura = canvas.measureText(texto).width;
         const interna =
           el.getBoundingClientRect().width -
           parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) -
           parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth);
-        const largura = canvas.measureText(texto).width;
-        if (largura > interna) cortes.push(`${nome}: texto ${largura.toFixed(1)} px > ${interna.toFixed(1)} px`);
+        const atual = colunas[nome];
+        if (!atual || largura > atual.largura) colunas[nome] = { texto, largura, interna };
+      };
+      for (const l of linhas) {
+        const campos = [...l.querySelectorAll('input')] as HTMLInputElement[];
+        (['Furo', 'Norte', 'Leste', 'Cota'] as const).forEach((n, i) => registrar(n, campos[i], campos[i].value));
+        const prof = l.querySelector('.pm-furos__prof') as HTMLElement;
+        registrar('Prof. objetiva', prof, prof.textContent ?? '');
       }
+      const cortes = Object.entries(colunas)
+        .filter(([, c]) => c.largura > c.interna)
+        .map(([n, c]) => `${n}: "${c.texto}" ${c.largura.toFixed(1)} px > ${c.interna.toFixed(1)} px`);
+
+      // Linhas inteiras visíveis na área de rolagem (o cabeçalho da tabela é fixo no topo).
+      const rb = rol.getBoundingClientRect();
+      const topo = rb.top + (document.querySelector('.pm-furos__tabela thead') as HTMLElement).getBoundingClientRect().height;
+      const base = rb.top + rol.clientHeight;
+      const visiveis = linhas.filter((l) => {
+        const r = l.getBoundingClientRect();
+        return r.top >= topo - 1 && r.bottom <= base + 1;
+      }).length;
+
       return {
-        fundo: rol.getBoundingClientRect().bottom,
+        fundo: rb.bottom,
         altura: innerHeight,
         rolagemH: rol.scrollWidth > rol.clientWidth + 1,
         tabela: tabela.getBoundingClientRect().width,
         visivel: rol.clientWidth,
         trabalhoRolaV: trabalho.scrollHeight > trabalho.clientHeight + 1,
+        visiveis,
+        colunas,
         cortes,
       };
     });
 
-    console.log(`${w}x${h}`, JSON.stringify(m));
+    console.log(`${w}x${h}`, JSON.stringify({ ...m, colunas: Object.fromEntries(Object.entries(m.colunas).map(([k, c]) => [k, `${c.texto} ${c.largura.toFixed(1)}/${c.interna.toFixed(1)}`])) }));
     expect(m.fundo, 'fundo da grade dentro da janela').toBeLessThanOrEqual(m.altura);
     expect(m.trabalhoRolaV, 'área de trabalho não rola na vertical').toBe(false);
-    expect(m.cortes, 'células com texto cortado').toEqual([]);
-    if (w === 1024) expect(m.rolagemH, 'tabela cabe sem rolagem horizontal').toBe(false);
+    expect(m.cortes, 'células com texto cortado (texto mais largo de cada coluna)').toEqual([]);
+    expect(m.visiveis, 'linhas inteiras visíveis na grade').toBeGreaterThanOrEqual(8);
+    if (w <= 1093) expect(m.rolagemH, 'tabela cabe sem rolagem horizontal').toBe(false);
   });
 }
+
+test('1093 x 600: resumo compacto e legenda sobrepõem a grade sem empurrá-la', async ({ page }) => {
+  await page.setViewportSize({ width: 1093, height: 600 });
+  await abrirFuros(page);
+  await colar(page);
+  const antes = await page.locator('.pm-furos__rolagem').boundingBox();
+  const resumo = page.getByRole('group', { name: /Resumo/ });
+  await expect(resumo).toContainText('21 furos');
+  await page.getByRole('button', { name: /Nomes dos furos/ }).click();
+  const legenda = page.getByRole('region', { name: /Nomes dos furos/ });
+  await expect(legenda).toBeVisible();
+  const depois = await page.locator('.pm-furos__rolagem').boundingBox();
+  expect(depois?.height).toBe(antes?.height);
+  const caixa = await legenda.boundingBox();
+  expect(caixa!.y + caixa!.height).toBeLessThanOrEqual(600);
+});
+
+test('1508 x 732: a legenda aberta (grade vazia) aparece sem rolar a coluna lateral', async ({ page }) => {
+  await page.setViewportSize({ width: 1508, height: 732 });
+  await abrirFuros(page);
+  const m = await page.evaluate(() => {
+    const lado = document.querySelector('.pm-furos__lado') as HTMLElement;
+    const leg = document.querySelector('.pm-legenda') as HTMLElement;
+    const l = lado.getBoundingClientRect();
+    const g = leg.getBoundingClientRect();
+    return { topoLado: l.top, baseLado: l.top + lado.clientHeight, topo: g.top, base: g.bottom, aberta: (leg.querySelector('details') as HTMLDetailsElement).open };
+  });
+  console.log('legenda 1508x732', JSON.stringify(m));
+  expect(m.aberta).toBe(true);
+  expect(m.topo).toBeGreaterThanOrEqual(m.topoLado - 1);
+  expect(m.base).toBeLessThanOrEqual(m.baseLado + 1);
+});
