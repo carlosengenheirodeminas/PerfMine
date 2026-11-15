@@ -186,7 +186,7 @@ Modo alinhamento: o usuário clica num ponto da foto e associa a um furo da list
 
 1. **Início:** novo fogo, abrir `.perf`, fogos recentes.
 2. **Dados do fogo:** cabeçalho e parâmetros (seção 5). Valores padrão sensatos; campos numéricos validados.
-3. **Furos:** grade editável; colar do Excel (Ctrl+V de colunas Furo/Norte/Leste/Cota) ou importar CSV/XLSX. Tipo e profundidade calculados em tempo real; erros na linha; painel de totais.
+3. **Furos:** grade editável; colar do Excel (Ctrl+V de colunas Furo/Norte/Leste/Cota) ou importar CSV/XLSX/XLSM. As colunas são lidas pelo título do cabeçalho (Furo/Nome, Norte, Leste, Cota, em qualquer ordem; sem cabeçalho vale a posição); linhas numeradas sem dados são puladas. Tipo e profundidade calculados em tempo real; erros na linha; painel de totais; legenda "Nomes dos furos" (recolhível) explicando cada padrão de nome (1, E, RC, RB, A) e sua profundidade objetiva.
 4. **Mapa:** SVG com zoom/arraste e camadas: imagem (opacidade ajustável), polígono, furos (símbolo por tipo), rótulos nome + profundidade, grade UTM, norte, escala gráfica, legenda. Modo alinhamento da foto. Cores de status quando houver medição.
 5. **Medição de campo:** grade Furo | Objetiva | Perf. | Desmonte | desvios | status; navegação por Enter para digitação rápida.
 6. **Imprimir:** pré-visualização e geração dos PDFs.

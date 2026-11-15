@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { importarPlanilha, limparFuros, tratarColagem, useImportacoes } from '../acoesFuros';
 import { Botao } from '../componentes/Botao';
 import { GradeFuros, idCelula } from '../componentes/GradeFuros';
+import { LegendaNomes } from '../componentes/Legenda';
 import { Painel } from '../componentes/Painel';
 import { PainelTotais, textoFuros } from '../componentes/PainelTotais';
 import { useCalculos, useEstado } from '../estado';
@@ -91,6 +92,7 @@ export function Furos() {
         <div className="pm-furos__lado">
           <PainelTotais pisca={pisca} />
           <PainelProblemas />
+          <LegendaNomes aberta={total === 0} />
         </div>
       </div>
     </div>

@@ -48,6 +48,8 @@
   --faixa-totais-texto: var(--contorno);
   --faixa-problemas: var(--laterita);
   --faixa-problemas-texto: #ffffff;
+  --faixa-legenda: var(--rocha-clara);
+  --faixa-legenda-texto: var(--contorno);
 
   /* status da conferência (sempre acompanhados de letra) */
   --status-ok: #2e9e44;

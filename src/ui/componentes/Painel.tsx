@@ -10,7 +10,8 @@ export type GrupoPainel =
   | 'conferencia'
   | 'furos'
   | 'totais'
-  | 'problemas';
+  | 'problemas'
+  | 'legenda';
 
 type Props = Omit<ComponentProps<'section'>, 'title'> & {
   titulo: string;

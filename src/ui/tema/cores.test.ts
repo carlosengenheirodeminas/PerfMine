@@ -72,7 +72,7 @@ function contraste(a: string, b: string): number {
 
 const GRUPOS = [
   'identificacao', 'cotas', 'producao', 'amortecimento', 'conferencia',
-  'furos', 'totais', 'problemas',
+  'furos', 'totais', 'problemas', 'legenda',
 ];
 
 type Par = { texto: string; fundo: string; minimo: number };

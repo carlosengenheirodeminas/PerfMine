@@ -65,3 +65,8 @@
   --faixa: var(--faixa-problemas);
   --faixa-texto: var(--faixa-problemas-texto);
 }
+
+.pm-painel--legenda {
+  --faixa: var(--faixa-legenda);
+  --faixa-texto: var(--faixa-legenda-texto);
+}

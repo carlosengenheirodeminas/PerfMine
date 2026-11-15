@@ -1,0 +1,60 @@
+.pm-simbolo-tipo {
+  flex: none;
+}
+
+.pm-legenda__detalhes {
+  padding: 0 14px;
+  overflow: auto;
+  min-height: 0;
+}
+
+.pm-legenda__detalhes summary {
+  cursor: pointer;
+  padding: 8px 0;
+  font-weight: 700;
+  font-size: var(--texto-13);
+}
+
+.pm-legenda__detalhes summary:focus-visible {
+  outline: 3px solid var(--pepita);
+  outline-offset: 2px;
+}
+
+.pm-legenda__lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.pm-legenda__lista li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 5px 0;
+  font-size: var(--texto-13);
+  line-height: var(--altura-linha);
+}
+
+.pm-legenda__lista li > svg {
+  margin-top: 4px;
+}
+
+.pm-legenda__lista b {
+  font-size: var(--texto-15);
+}
+
+.pm-legenda__tipo,
+.pm-legenda__formula {
+  color: var(--cor-texto-2);
+}
+
+.pm-legenda__formula {
+  display: block;
+}
+
+.pm-legenda__nota {
+  margin: 4px 0 10px;
+  font-size: var(--texto-13);
+  line-height: var(--altura-linha);
+  color: var(--cor-texto-2);
+}

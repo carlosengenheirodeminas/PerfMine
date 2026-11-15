@@ -340,3 +340,44 @@ describe('Furos: colar em qualquer ponto da tela', () => {
     }
   });
 });
+
+describe('Furos: tipo e legenda', () => {
+  it('a coluna Tipo mostra o rótulo curto e expõe o completo', () => {
+    carregar([
+      { nome: '1', norte: 8273100, leste: 600200, cota: 311.85 },
+      { nome: 'E1', norte: 8273101, leste: 600200, cota: 311.85 },
+      { nome: 'RC1', norte: 8273102, leste: 600200, cota: 311.85 },
+      { nome: 'RB1', norte: 8273103, leste: 600200, cota: 311.85 },
+      { nome: 'A1', norte: 8273104, leste: 600200, cota: 311.85 },
+    ]);
+    render(<Furos />);
+    const linhas = linhasDaGrade();
+    const curtos = ['Produção', 'Extra', 'Reg. praça', 'Reg. pé', 'Amortecimento'];
+    const completos = ['Produção', 'Extra', 'Regularização (praça)', 'Regularização (pé do banco)', 'Amortecimento'];
+    linhas.forEach((l, i) => {
+      const tipo = within(l).getByTitle(completos[i]);
+      expect(tipo.querySelector('span[aria-hidden="true"]')?.textContent).toBe(curtos[i]);
+      expect(tipo.textContent).toContain(completos[i]); // nome acessível completo
+    });
+  });
+
+  it('a legenda dos nomes aparece aberta com a grade vazia e lista os 5 padrões', () => {
+    render(<Furos />);
+    const legenda = screen.getByRole('region', { name: /Nomes dos furos/ });
+    const detalhes = legenda.querySelector('details');
+    expect(detalhes?.open).toBe(true);
+    for (const nome of ['1, 2, 3…', 'E1, E2…', 'RC1, RC2…', 'RB1, RB2…', 'A1, A2…']) {
+      expect(within(legenda).getByText(nome)).toBeTruthy();
+    }
+    expect(within(legenda).getByText('cota − (cota objetiva + altura do banco)')).toBeTruthy();
+    expect(within(legenda).getByText(/rc 1 = RC1/)).toBeTruthy();
+    expect(legenda.querySelectorAll('svg').length).toBeGreaterThanOrEqual(5);
+  });
+
+  it('a legenda fica fechada quando há furos', () => {
+    carregar(furosGabarito.slice(0, 3));
+    render(<Furos />);
+    const legenda = screen.getByRole('region', { name: /Nomes dos furos/ });
+    expect(legenda.querySelector('details')?.open).toBe(false);
+  });
+});
