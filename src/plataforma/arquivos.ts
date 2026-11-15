@@ -8,7 +8,7 @@ import { adicionarRecente, normalizarPreferencias, type Preferencias } from './r
 
 const FILTRO_PROJETO = { name: 'Fogo PerfMine', extensions: [EXTENSAO_PROJETO] };
 const EXTENSOES_IMAGEM = ['tif', 'tiff', 'jpg', 'jpeg', 'png'];
-const EXTENSOES_PLANILHA = ['csv', 'txt', 'xlsx', 'xls'];
+const EXTENSOES_PLANILHA = ['csv', 'txt', 'xlsx', 'xlsm', 'xls'];
 const ARQUIVO_PREFERENCIAS = 'recentes.json';
 
 async function caminhoPreferencias(): Promise<{ pasta: string; arquivo: string }> {

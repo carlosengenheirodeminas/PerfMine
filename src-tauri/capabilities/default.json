@@ -43,6 +43,9 @@
           "path": "**/*.[xX][lL][sS][xX]"
         },
         {
+          "path": "**/*.[xX][lL][sS][mM]"
+        },
+        {
           "path": "**/*.[xX][lL][sS]"
         },
         {
@@ -82,6 +85,9 @@
         },
         {
           "path": "**/*.[xX][lL][sS][xX]"
+        },
+        {
+          "path": "**/*.[xX][lL][sS][mM]"
         },
         {
           "path": "**/*.[xX][lL][sS]"

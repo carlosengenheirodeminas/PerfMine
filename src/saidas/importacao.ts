@@ -51,30 +51,88 @@ function textoDaCelula(c: Celula): string {
   return c === null || c === undefined ? '' : String(c).trim();
 }
 
+type Campo = 'nome' | 'norte' | 'leste' | 'cota';
+type Colunas = Record<Campo, number>;
+
+const SINONIMOS: Record<string, Campo> = {
+  furo: 'nome', nome: 'nome',
+  norte: 'norte', n: 'norte', y: 'norte',
+  leste: 'leste', este: 'leste', e: 'leste', x: 'leste',
+  cota: 'cota', z: 'cota', elevacao: 'cota',
+};
+
+/** Título sem maiúsculas, acentos, espaços e unidades entre parênteses: "Norte (m)" → "norte". */
+function normalizarTitulo(c: Celula): string {
+  return textoDaCelula(c)
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\([^)]*\)/g, '')
+    .replace(/\s+/g, '');
+}
+
+const LINHAS_PARA_PROCURAR_TITULO = 10;
+
+/** Procura, entre as primeiras linhas não vazias, a que traz os 4 títulos (em qualquer coluna). */
+function acharCabecalho(linhas: Celula[][]): { indice: number; colunas: Colunas } | null {
+  let vistas = 0;
+  for (let i = 0; i < linhas.length && vistas < LINHAS_PARA_PROCURAR_TITULO; i++) {
+    if (linhas[i].every((c) => textoDaCelula(c) === '')) continue;
+    vistas++;
+    const achados: Partial<Colunas> = {};
+    linhas[i].forEach((c, j) => {
+      const campo = SINONIMOS[normalizarTitulo(c)];
+      if (campo && achados[campo] === undefined) achados[campo] = j;
+    });
+    if (achados.nome !== undefined && achados.norte !== undefined && achados.leste !== undefined && achados.cota !== undefined) {
+      return { indice: i, colunas: achados as Colunas };
+    }
+  }
+  return null;
+}
+
+const COLUNAS_POSICAO: Colunas = { nome: 0, norte: 1, leste: 2, cota: 3 };
+
 /** Rotina única para texto e planilha: cada item de `linhas` é a linha N+1 do original. */
 function processarLinhas(linhas: Celula[][]): ResultadoImportacao {
   const furos: Furo[] = [];
   const ignoradas: number[] = [];
+  const achado = acharCabecalho(linhas);
+  const col = achado?.colunas ?? COLUNAS_POSICAO;
   let primeiraNaoVazia = true;
   linhas.forEach((celulas, i) => {
     if (celulas.every((c) => textoDaCelula(c) === '')) return;
     const numeroLinha = i + 1;
-    const cabecalho = primeiraNaoVazia;
-    primeiraNaoVazia = false;
-    if (cabecalho && numeroDaCelula(celulas[1]) === null) {
-      ignoradas.push(numeroLinha);
-      return;
-    }
-    if (celulas.length < 4) {
-      ignoradas.push(numeroLinha);
-      return;
+    if (achado) {
+      if (i <= achado.indice) {
+        ignoradas.push(numeroLinha); // título do arquivo, linhas acima e o próprio cabeçalho
+        return;
+      }
+      // numeração sem dados (como na planilha original): nem furo, nem aviso
+      const mapeadas = Object.values(col) as number[];
+      if (mapeadas.every((j) => textoDaCelula(celulas[j]) === '')) return;
+      if (celulas.length <= Math.max(...mapeadas)) {
+        ignoradas.push(numeroLinha); // linha curta demais para os campos do cabeçalho
+        return;
+      }
+    } else {
+      const cabecalho = primeiraNaoVazia;
+      primeiraNaoVazia = false;
+      if (cabecalho && numeroDaCelula(celulas[1]) === null) {
+        ignoradas.push(numeroLinha);
+        return;
+      }
+      if (celulas.length < 4) {
+        ignoradas.push(numeroLinha);
+        return;
+      }
     }
     const num = (c: Celula) => numeroDaCelula(c) ?? NaN;
     furos.push({
-      nome: normalizarNome(textoDaCelula(celulas[0])),
-      norte: num(celulas[1]),
-      leste: num(celulas[2]),
-      cota: num(celulas[3]),
+      nome: normalizarNome(textoDaCelula(celulas[col.nome])),
+      norte: num(celulas[col.norte]),
+      leste: num(celulas[col.leste]),
+      cota: num(celulas[col.cota]),
     });
   });
   return { furos, ignoradas };
@@ -104,7 +162,7 @@ function decodificar(bytes: ArrayBuffer): string {
 export async function importarArquivo(nome: string, bytes: ArrayBuffer): Promise<ResultadoImportacao> {
   const ext = /\.[^.\/]*$/.exec(nome)?.[0].toLowerCase() ?? '';
   if (ext === '.csv' || ext === '.txt') return importarTexto(decodificar(bytes));
-  if (ext === '.xlsx' || ext === '.xls') {
+  if (ext === '.xlsx' || ext === '.xlsm' || ext === '.xls') {
     const livro = XLSX.read(new Uint8Array(bytes), { type: 'array' });
     const planilha = livro.Sheets[livro.SheetNames[0]];
     if (!planilha) return { furos: [], ignoradas: [] };
@@ -112,5 +170,5 @@ export async function importarArquivo(nome: string, bytes: ArrayBuffer): Promise
     const linhas = XLSX.utils.sheet_to_json<Celula[]>(planilha, { header: 1, blankrows: true, raw: true });
     return processarLinhas(linhas);
   }
-  throw new Error(`Formato de arquivo não suportado: ${ext || nome}. Use CSV, TXT, XLSX ou XLS.`);
+  throw new Error(`Formato de arquivo não suportado: ${ext || nome}. Use CSV, TXT, XLSX, XLSM ou XLS.`);
 }

@@ -45,6 +45,73 @@ describe('importarTexto', () => {
   });
 });
 
+describe('colunas pelo título do cabeçalho', () => {
+  const alvo = gabarito.furos.slice(0, 3);
+  const aoaNumerado = [
+    ['#', 'Furo', 'Norte (m)', 'Leste (m)', 'Cota (m)'],
+    ...alvo.map((f, i) => [i + 1, 'F-' + String(i + 1).padStart(2, '0'), f.norte, f.leste, f.cota]),
+  ];
+  const esperado = alvo.map((f, i) => ({
+    nome: 'F-' + String(i + 1).padStart(2, '0'),
+    norte: f.norte,
+    leste: f.leste,
+    cota: f.cota,
+  }));
+  const xlsx = (aoa: unknown[][], tipo: 'xlsx' | 'xlsm' = 'xlsx') => {
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), 'Coordenadas');
+    return XLSX.write(wb, { type: 'array', bookType: tipo }) as ArrayBuffer;
+  };
+
+  it('XLSX com coluna # antes de Furo: lê nome, norte, leste e cota certos', async () => {
+    const r = await importarArquivo('coordenadas_furos.xlsx', xlsx(aoaNumerado));
+    expect(r.furos).toEqual(esperado);
+    expect(r.ignoradas).toEqual([1]);
+  });
+
+  it('colar com a coluna # antes de Furo', () => {
+    const texto = aoaNumerado.map((l) => l.join('\t')).join('\n');
+    const r = importarTexto(texto);
+    expect(r.furos).toHaveLength(3);
+    expect(r.furos[0]).toEqual({ nome: 'F-01', norte: alvo[0].norte, leste: alvo[0].leste, cota: alvo[0].cota });
+  });
+
+  it('colunas em outra ordem (Cota | Leste | Norte | Furo) são mapeadas pelo título', () => {
+    const r = importarTexto('Cota;Leste;Norte;Furo\n311,85;600200;8273100,5;7\n');
+    expect(r.furos).toEqual([{ nome: '7', norte: 8273100.5, leste: 600200, cota: 311.85 }]);
+    expect(r.ignoradas).toEqual([1]);
+  });
+
+  it('aceita sinônimos, acentos e maiúsculas (Nome, N, E, Elevação)', () => {
+    const r = importarTexto('NOME\tN\tE\tElevação (m)\nA1\t10\t20\t30\n');
+    expect(r.furos).toEqual([{ nome: 'A1', norte: 10, leste: 20, cota: 30 }]);
+  });
+
+  it('linhas numeradas sem dados não criam furo fantasma nem entram em ignoradas', async () => {
+    const aoa = [...aoaNumerado, [4, null, null, null, null], [5, null, null, null, null]];
+    const r = await importarArquivo('croqui.xlsx', xlsx(aoa));
+    expect(r.furos).toEqual(esperado);
+    expect(r.ignoradas).toEqual([1]);
+  });
+
+  it('linha de título acima do cabeçalho é ignorada', () => {
+    const r = importarTexto('Coordenadas do fogo 1234\n\nFuro;Norte;Leste;Cota\n1;10;20;30\n');
+    expect(r.furos).toEqual([{ nome: '1', norte: 10, leste: 20, cota: 30 }]);
+    expect(r.ignoradas).toEqual([1, 3]);
+  });
+
+  it('sem cabeçalho reconhecível vale a regra antiga (4 primeiras colunas)', () => {
+    const r = importarTexto('1;10;20;30\n2;11;21;31\n');
+    expect(r.furos).toHaveLength(2);
+    expect(r.ignoradas).toEqual([]);
+  });
+
+  it('aceita .xlsm (planilha antiga do curso)', async () => {
+    const r = await importarArquivo('Croqui de Perfuração.XLSM', xlsx(aoaNumerado, 'xlsm'));
+    expect(r.furos).toEqual(esperado);
+  });
+});
+
 describe('importarArquivo', () => {
   it('lê XLSX com cabeçalho e os 3 primeiros furos do gabarito', async () => {
     const alvo = gabarito.furos.slice(0, 3);
