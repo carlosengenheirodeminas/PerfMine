@@ -130,6 +130,10 @@
   flex-direction: column;
 }
 
+.pm-furos__sobreposto:focus {
+  outline: none;
+}
+
 .pm-furos__sobreposto > .pm-painel {
   min-height: min-content;
   flex: none;
@@ -156,7 +160,7 @@
 
 .pm-trabalho:has(.pm-furos--compacto) {
   padding-top: 12px;
-  padding-bottom: 12px;
+  padding-bottom: 8px;
 }
 
 .pm-trabalho:has(.pm-furos--compacto) .pm-mensagem {
@@ -178,8 +182,4 @@
 .pm-furos--compacto .pm-furos__painel .pm-painel__titulo {
   padding-top: 6px;
   padding-bottom: 6px;
-}
-
-.pm-trabalho:has(.pm-furos--compacto) {
-  padding-bottom: 8px;
 }

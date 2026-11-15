@@ -413,12 +413,55 @@ describe('Furos em janela pequena', () => {
     }
   });
 
-  it('com a grade vazia a legenda começa aberta por cima da grade', () => {
+  it('com a grade vazia a legenda NÃO abre sozinha: o botão fica visível', () => {
     janelaPequena();
     try {
       render(<Furos />);
-      const legenda = screen.getByRole('region', { name: /Nomes dos furos/ });
-      expect(legenda.querySelector('details')?.open).toBe(true);
+      expect(screen.queryByRole('region', { name: /Nomes dos furos/ })).toBeNull();
+      const botao = screen.getByRole('button', { name: /Nomes dos furos/ });
+      expect(botao.getAttribute('aria-expanded')).toBe('false');
+    } finally {
+      restaurar();
+    }
+  });
+
+  it('abrir leva o foco ao painel; aria-controls aponta para ele; Esc fecha e devolve o foco ao botão', async () => {
+    janelaPequena();
+    try {
+      const user = userEvent.setup();
+      carregar(furosGabarito.slice(0, 3));
+      render(<Furos />);
+      const botao = screen.getByRole('button', { name: /Nomes dos furos/ });
+      await user.click(botao);
+      const painel = document.getElementById(botao.getAttribute('aria-controls')!);
+      expect(painel).toBeTruthy();
+      expect(painel!.contains(screen.getByRole('region', { name: /Nomes dos furos/ }))).toBe(true);
+      expect(document.activeElement).toBe(painel);
+      expect(botao.getAttribute('aria-expanded')).toBe('true');
+      await user.keyboard('{Escape}');
+      expect(screen.queryByRole('region', { name: /Nomes dos furos/ })).toBeNull();
+      expect(document.activeElement).toBe(botao);
+      expect(botao.getAttribute('aria-expanded')).toBe('false');
+    } finally {
+      restaurar();
+    }
+  });
+
+  it('clique fora fecha e devolve o foco ao botão; abrir o outro fecha o primeiro', async () => {
+    janelaPequena();
+    try {
+      const user = userEvent.setup();
+      carregar(furosGabarito.slice(0, 3));
+      render(<Furos />);
+      const legenda = screen.getByRole('button', { name: /Nomes dos furos/ });
+      const problemas = screen.getByRole('button', { name: /erros? · \d+ avisos?/ });
+      await user.click(legenda);
+      await user.click(problemas);
+      expect(screen.queryByRole('region', { name: /Nomes dos furos/ })).toBeNull();
+      expect(screen.getByRole('region', { name: /Problemas/ })).toBeTruthy();
+      await user.click(document.body);
+      expect(screen.queryByRole('region', { name: /Problemas/ })).toBeNull();
+      expect(document.activeElement).toBe(problemas);
     } finally {
       restaurar();
     }

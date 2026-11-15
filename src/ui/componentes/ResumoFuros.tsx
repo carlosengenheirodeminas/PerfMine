@@ -5,6 +5,12 @@ import './ResumoFuros.css';
 
 export type Sobreposto = 'problemas' | 'legenda' | null;
 
+/** Id do painel sobreposto: os dois botões controlam o mesmo elemento. */
+export const ID_SOBREPOSTO = 'pm-furos-sobreposto';
+
+/** Id do botão que abre cada painel (para devolver o foco ao fechar). */
+export const idGatilho = (qual: Exclude<Sobreposto, null>) => `pm-resumo-${qual}`;
+
 interface Props {
   aberto: Sobreposto;
   aoAlternar: (qual: Exclude<Sobreposto, null>) => void;
@@ -26,13 +32,21 @@ export function ResumoFuros({ aberto, aoAlternar }: Props) {
       <span className="pm-resumo__totais">{partes.join(' · ')}</span>
       <button
         type="button"
+        id={idGatilho('problemas')}
         className={`pm-resumo__botao${erros > 0 ? ' pm-resumo__botao--erro' : ''}`}
         aria-expanded={aberto === 'problemas'}
+        aria-controls={ID_SOBREPOSTO}
         onClick={() => aoAlternar('problemas')}
       >
         {erros} {erros === 1 ? 'erro' : 'erros'} · {avisos} {avisos === 1 ? 'aviso' : 'avisos'}
       </button>
-      <button type="button" className="pm-resumo__botao" aria-expanded={aberto === 'legenda'} onClick={() => aoAlternar('legenda')}>
+      <button
+        type="button"
+        id={idGatilho('legenda')}
+        className="pm-resumo__botao"
+        aria-expanded={aberto === 'legenda'}
+        aria-controls={ID_SOBREPOSTO}
+        onClick={() => aoAlternar('legenda')}>
         Nomes dos furos
       </button>
     </div>

@@ -5,7 +5,7 @@ import { GradeFuros, idCelula } from '../componentes/GradeFuros';
 import { LegendaNomes } from '../componentes/Legenda';
 import { Painel } from '../componentes/Painel';
 import { PainelTotais, textoFuros } from '../componentes/PainelTotais';
-import { ResumoFuros } from '../componentes/ResumoFuros';
+import { ID_SOBREPOSTO, ResumoFuros, idGatilho } from '../componentes/ResumoFuros';
 import type { Sobreposto } from '../componentes/ResumoFuros';
 import { useCalculos, useEstado } from '../estado';
 import { useCompacto } from '../useCompacto';
@@ -63,12 +63,41 @@ export function Furos() {
   const pisca = contador - base.current;
   const compacto = useCompacto();
   // Janela pequena: Problemas e Legenda abrem por cima da grade, um de cada vez.
-  const [aberto, setAberto] = useState<Sobreposto>(total === 0 ? 'legenda' : null);
+  // Fechados de início: a legenda aberta cobriria a área de colagem.
+  const [aberto, setAberto] = useState<Sobreposto>(null);
   const vazia = total === 0;
-  useEffect(() => {
-    if (!vazia) setAberto((a) => (a === 'legenda' ? null : a)); // chegou o primeiro furo: a grade volta a ficar livre
-  }, [vazia]);
   const alternar = (qual: Exclude<Sobreposto, null>) => setAberto((a) => (a === qual ? null : qual));
+
+  // Abrir leva o foco para dentro do painel.
+  useEffect(() => {
+    if (aberto) document.getElementById(ID_SOBREPOSTO)?.focus();
+  }, [aberto]);
+
+  // Esc e clique fora fecham e devolvem o foco ao botão que abriu.
+  useEffect(() => {
+    if (!aberto) return;
+    const devolverFoco = () => document.getElementById(idGatilho(aberto))?.focus();
+    const aoTeclar = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setAberto(null);
+      devolverFoco();
+    };
+    const aoClicar = (e: MouseEvent) => {
+      const alvo = e.target as Node;
+      const faixa = document.getElementById(ID_SOBREPOSTO)?.parentElement;
+      if (faixa?.contains(alvo)) return;
+      setAberto(null);
+      // só pega o foco de volta se o clique não o levou para outro campo
+      const ativo = document.activeElement;
+      if (!ativo || ativo === document.body) devolverFoco();
+    };
+    document.addEventListener('keydown', aoTeclar);
+    document.addEventListener('click', aoClicar);
+    return () => {
+      document.removeEventListener('keydown', aoTeclar);
+      document.removeEventListener('click', aoClicar);
+    };
+  }, [aberto]);
 
   // Com a grade vazia, o foco vai para ela (teclado); a colagem não depende disso.
   useEffect(() => {
@@ -100,7 +129,7 @@ export function Furos() {
         <div className="pm-furos__faixa">
           <ResumoFuros aberto={aberto} aoAlternar={alternar} />
           {aberto && (
-            <div className="pm-furos__sobreposto">
+            <div id={ID_SOBREPOSTO} className="pm-furos__sobreposto" tabIndex={-1}>
               {aberto === 'problemas' ? <PainelProblemas /> : <LegendaNomes aberta />}
             </div>
           )}
