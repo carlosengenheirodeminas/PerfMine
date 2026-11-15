@@ -110,6 +110,24 @@ describe('colunas pelo título do cabeçalho', () => {
     const r = await importarArquivo('Croqui de Perfuração.XLSM', xlsx(aoaNumerado, 'xlsm'));
     expect(r.furos).toEqual(esperado);
   });
+
+  it('XLSX com célula final vazia vira furo com cota inválida, como no CSV', async () => {
+    const aoa = [
+      ['#', 'Furo', 'Norte (m)', 'Leste (m)', 'Cota (m)'],
+      [1, 'F-01', 10, 20, 30],
+      [2, 'F-02', 11, 21], // Cota em branco: a célula nem existe na planilha
+    ];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), 'Coordenadas');
+    const bytes = XLSX.write(wb, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer;
+    const r = await importarArquivo('furos.xlsx', bytes);
+    expect(r.ignoradas).toEqual([1]);
+    expect(r.furos).toHaveLength(2);
+    expect(r.furos[1].nome).toBe('F-02');
+    expect(r.furos[1].cota).toBeNaN();
+    const csv = importarTexto('#;Furo;Norte (m);Leste (m);Cota (m)\n2;F-02;11;21;');
+    expect(csv.furos[0].cota).toBeNaN();
+  });
 });
 
 describe('importarArquivo', () => {

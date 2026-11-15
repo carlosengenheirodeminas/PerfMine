@@ -166,8 +166,8 @@ export async function importarArquivo(nome: string, bytes: ArrayBuffer): Promise
     const livro = XLSX.read(new Uint8Array(bytes), { type: 'array' });
     const planilha = livro.Sheets[livro.SheetNames[0]];
     if (!planilha) return { furos: [], ignoradas: [] };
-    // blankrows: true mantém a numeração das linhas do arquivo original.
-    const linhas = XLSX.utils.sheet_to_json<Celula[]>(planilha, { header: 1, blankrows: true, raw: true });
+    // blankrows: true mantém a numeração das linhas do arquivo original; defval: null completa células finais vazias (como o CSV).
+    const linhas = XLSX.utils.sheet_to_json<Celula[]>(planilha, { header: 1, blankrows: true, raw: true, defval: null });
     return processarLinhas(linhas);
   }
   throw new Error(`Formato de arquivo não suportado: ${ext || nome}. Use CSV, TXT, XLSX, XLSM ou XLS.`);
