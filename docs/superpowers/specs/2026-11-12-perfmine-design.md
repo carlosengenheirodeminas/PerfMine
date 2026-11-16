@@ -204,6 +204,7 @@ Barra lateral mostra as fases com indicador de concluída. Atalhos: Ctrl+S, Ctrl
 - **Página 1 — desenho:** furos com nome e profundidade objetiva, polígono do fogo, grade UTM nas bordas, norte, escala gráfica e numérica, legenda de tipos, carimbo (fogo, polígono, data, cota objetiva, malha, operador, turno). Fundo branco **ou** imagem de drone (escolha na tela Imprimir). Orientação retrato/paisagem escolhida automaticamente para melhor aproveitamento, com o norte sempre para cima (sem girar o desenho); opção A3.
 - **Páginas seguintes — tabela de coordenadas:** Furo | Tipo | Norte | Leste | Cota | Prof. objetiva, em colunas múltiplas.
 - **Tamanhos de fonte/símbolo/espaçamento dos rótulos:** definidos por testes visuais durante a implementação (fogos de 20, 100 e 300 furos, malhas 3×3,5 m e 5×6 m), com estes critérios de aceite: rótulo impresso ≥ 7 pt; nenhum rótulo sobreposto a outro furo na escala escolhida; leitura confortável a ~40 cm. Os valores aprovados viram o padrão; `croqui.escalaFonte` permite ajuste fino.
+- **Posição dos rótulos:** nome e profundidade ficam junto de cada furo, na melhor de várias posições candidatas, sem sobreposição; regras em `docs/superpowers/specs/2026-11-16-rotulos-croqui-design.md`.
 
 ## 11. Identidade visual (resumo — detalhar com o plugin frontend-design)
 

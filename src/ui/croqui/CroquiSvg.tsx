@@ -69,7 +69,9 @@ export function CroquiSvg(p: CroquiProps) {
   const textoProps = (classe: string) =>
     tela ? { className: classe } : { fill: PRETO, fontFamily: FONTE_IMPRESSAO };
 
-  const rotulos = camadas.rotulos ? posicionarRotulos(furos, profundidades, escala, estilo) : [];
+  const rotulos = camadas.rotulos
+    ? posicionarRotulos(furos, profundidades, escala, estilo, { largura: areaMm.largura, altura: areaMm.altura, x: -dx, y: -dy })
+    : [];
   const alturaNome = alturaTextoMm(estilo.fonteNomePt);
   const alturaProf = alturaTextoMm(estilo.fonteProfPt);
 
@@ -217,6 +219,7 @@ export function CroquiSvg(p: CroquiProps) {
           return (
             <text
               key={`${l.furo}-${i}`}
+              data-rotulo={`${arred(l.caixaMm.x)} ${arred(l.caixaMm.y)} ${arred(l.caixaMm.w)} ${arred(l.caixaMm.h)}`}
               x={arred(l.caixaMm.x + l.caixaMm.w / 2)}
               y={arred(l.caixaMm.y + h * 0.82)}
               textAnchor="middle"

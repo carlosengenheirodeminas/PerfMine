@@ -1,16 +1,29 @@
 import { describe, expect, it } from 'vitest';
 import type { Furo } from '../../core/tipos';
 import { ESTILO_PADRAO, estiloComEscala } from './estiloCroqui';
-import { furosGabarito, profundidadesGabarito } from './gabaritoParaTeste';
+import filaCadu from '../../../tests/fixtures/fila-21-furos.json';
+import malhaPeDeGalinha from '../../../tests/fixtures/malha-4x6-60furos.json';
+import { profundidadeObjetiva } from '../../core/furos';
+import { layoutDoCroqui } from './quadro';
+import { fogoGabarito, furosGabarito, profundidadesGabarito } from './gabaritoParaTeste';
 import { contarSobreposicoes, posicionarFurosMm, posicionarRotulos } from './rotulos';
+import type { Rotulo } from './rotulos';
 
 const doisFuros = (distanciaM: number): Furo[] => [
   { nome: '1', norte: 8273100, leste: 600200, cota: 311 },
   { nome: '2', norte: 8273100, leste: 600200 + distanciaM, cota: 311 },
 ];
 
+const malhaCompacta = (): Furo[] =>
+  Array.from({ length: 9 }, (_, i) => ({
+    nome: String(i + 1),
+    norte: 8273100 + Math.floor(i / 3) * 0.5,
+    leste: 600200 + (i % 3) * 0.5,
+    cota: 311,
+  }));
+
 function sobreposicoes(furos: Furo[], escala: number) {
-  const rotulos = posicionarRotulos(furos, [10.9, 10.9], escala, ESTILO_PADRAO);
+  const rotulos = posicionarRotulos(furos, furos.map(() => 10.9), escala, ESTILO_PADRAO);
   return contarSobreposicoes(rotulos, posicionarFurosMm(furos, escala), ESTILO_PADRAO.raioSimboloMm);
 }
 
@@ -39,8 +52,9 @@ describe('contarSobreposicoes', () => {
     expect(sobreposicoes(doisFuros(4), 250)).toBe(0);
   });
 
-  it('é maior que 0 para dois furos a 0,5 m de distância a 1:1000', () => {
-    expect(sobreposicoes(doisFuros(0.5), 1000)).toBeGreaterThan(0);
+  it('é maior que 0 quando não há onde pôr os rótulos: 9 furos a 0,5 m uns dos outros a 1:1000', () => {
+    // dois furos a 0,5 m já têm solução (um rótulo para cada lado de fora); uma nuvem 3 x 3 não tem
+    expect(sobreposicoes(malhaCompacta(), 1000)).toBeGreaterThan(0);
   });
 
   it('um rótulo nunca conta contra o próprio furo', () => {
@@ -82,5 +96,122 @@ describe('Rotulo: tipo e índice do furo', () => {
     ];
     // só o símbolo do furo de índice 1 conta (o do próprio rótulo é ignorado)
     expect(contarSobreposicoes([rotulo], furosMm, 1.2)).toBe(1);
+  });
+});
+
+// ---- Tarefa 14b: posicionamento inteligente ----
+
+/** Fogo do Cadu: cota objetiva 759 e subfuração 1,0 dão profundidades de 2 dígitos nos exemplos reais. */
+const fogoExemplos = { ...fogoGabarito, cotaObjetiva: 759, producao: { ...fogoGabarito.producao, subfuracao: 1.0 } };
+const furosDe = (fx: { furos: Furo[] }): Furo[] => fx.furos;
+const profundidadesDe = (furos: Furo[]) => furos.map((f) => profundidadeObjetiva(f, fogoExemplos));
+
+const malhaRetangular = (colunas: number, linhas: number): Furo[] =>
+  Array.from({ length: colunas * linhas }, (_, i) => ({
+    nome: String(i + 1),
+    norte: 8273100 + Math.floor(i / colunas) * 4,
+    leste: 600200 + (i % colunas) * 4.5,
+    cota: 770,
+  }));
+
+function contar(furos: Furo[], profs: number[], escala: number) {
+  const rotulos = posicionarRotulos(furos, profs, escala, ESTILO_PADRAO);
+  return contarSobreposicoes(rotulos, posicionarFurosMm(furos, escala), ESTILO_PADRAO.raioSimboloMm);
+}
+
+/** Distância da caixa ao centro do furo, menos o raio do símbolo (borda a borda). */
+function distanciaBordaMm(r: Rotulo, c: { x: number; y: number }, raio: number) {
+  const dx = Math.max(r.caixaMm.x - c.x, 0, c.x - (r.caixaMm.x + r.caixaMm.w));
+  const dy = Math.max(r.caixaMm.y - c.y, 0, c.y - (r.caixaMm.y + r.caixaMm.h));
+  return Math.hypot(dx, dy) - raio;
+}
+
+describe('posicionamento sem sobreposição (Tarefa 14b)', () => {
+  it('fila do Cadu (21 furos a ~3 m, quase norte-sul) a 1:500: 0 sobreposições e rótulos junto dos furos', () => {
+    const furos = furosDe(filaCadu);
+    expect(furos).toHaveLength(21);
+    const profs = profundidadesDe(furos);
+    const escala = 500;
+    const rotulos = posicionarRotulos(furos, profs, escala, ESTILO_PADRAO);
+    const mm = posicionarFurosMm(furos, escala);
+    expect(contarSobreposicoes(rotulos, mm, ESTILO_PADRAO.raioSimboloMm)).toBe(0);
+    for (const r of rotulos) {
+      const lado = Math.max(r.caixaMm.w, r.caixaMm.h);
+      const d = distanciaBordaMm(r, mm.find((m) => m.indice === r.indice)!, ESTILO_PADRAO.raioSimboloMm);
+      expect(d).toBeLessThanOrEqual(2 * ESTILO_PADRAO.afastamentoRotuloMm + lado);
+    }
+  });
+
+  it('malha em pé de galinha 4 x 6 m (60 furos) na escala que o layout escolhe para A4: 0 sobreposições', () => {
+    const furos = furosDe(malhaPeDeGalinha);
+    expect(furos).toHaveLength(60);
+    const { escala } = layoutDoCroqui(furos, [], 'A4');
+    expect(contar(furos, profundidadesDe(furos), escala)).toBe(0);
+  });
+
+  it('gabarito a 1:500: sobreposições caem de 28 (regra antiga) para no máximo 3', () => {
+    // CONCERN (Tarefa 14b): com ESTILO_PADRAO o furo 20 e o A2 estão a 4,3 mm e uma busca aleatória longa
+    // também não chegou a 0; a Tarefa 18 calibra as fontes. Não relaxar sem avisar o Cadu.
+    expect(contar(furosGabarito, profundidadesGabarito, 500)).toBeLessThanOrEqual(3);
+  });
+
+  it('malha 4 x 4,5 m de 100 furos a 1:500: 0 sobreposições', () => {
+    const furos = malhaRetangular(10, 10);
+    expect(contar(furos, profundidadesDe(furos), 500)).toBe(0);
+  });
+
+  it('caso impossível (nuvem 3 x 3 a 0,5 m, 1:1000) continua com sobreposição, mas devolve um par de rótulos por furo', () => {
+    const furos = malhaCompacta();
+    expect(posicionarRotulos(furos, furos.map(() => 10.9), 1000, ESTILO_PADRAO).length).toBeGreaterThanOrEqual(furos.length);
+    expect(sobreposicoes(furos, 1000)).toBeGreaterThan(0);
+  });
+
+  it('dois furos a 0,5 m a 1:1000: os rótulos vão para fora e não se cruzam', () => {
+    expect(sobreposicoes(doisFuros(0.5), 1000)).toBe(0);
+  });
+
+  it('é determinístico: duas chamadas com a mesma entrada dão o mesmo resultado', () => {
+    const furos = furosDe(filaCadu);
+    const profs = profundidadesDe(furos);
+    expect(posicionarRotulos(furos, profs, 500, ESTILO_PADRAO)).toEqual(posicionarRotulos(furos, profs, 500, ESTILO_PADRAO));
+  });
+
+  it('1.500 furos (malha 4 x 4,5 m) terminam em menos de 1 s', () => {
+    const furos = malhaRetangular(30, 50);
+    const profs = profundidadesDe(furos);
+    const t0 = performance.now();
+    const rotulos = posicionarRotulos(furos, profs, 500, ESTILO_PADRAO);
+    const ms = performance.now() - t0;
+    console.info(`1500 furos: ${ms.toFixed(1)} ms`);
+    expect(rotulos.length).toBeGreaterThanOrEqual(1500);
+    expect(ms).toBeLessThan(1000);
+  });
+
+  it('com areaMm, nenhuma caixa sai da área quando há candidata que caiba', () => {
+    // dois furos nas pontas de uma área folgada: o padrão (nome acima) sairia pelo topo do furo mais ao norte
+    const furos = doisFuros(8);
+    const escala = 500;
+    const areaMm = { largura: 40, altura: 12 };
+    // sem deslocamento informado, a área é centralizada na extensão dos furos (altura 0 -> y centro = 6)
+    const rotulos = posicionarRotulos(furos, [10.9, 10.9], escala, ESTILO_PADRAO, areaMm);
+    const mm = posicionarFurosMm(furos, escala);
+    const xs = mm.map((m) => m.x);
+    const largura = Math.max(...xs) - Math.min(...xs);
+    const x0 = -((areaMm.largura - largura) / 2 - Math.min(...xs));
+    const y0 = -(areaMm.altura / 2 - mm[0].y);
+    for (const r of rotulos) {
+      expect(r.caixaMm.x).toBeGreaterThanOrEqual(x0);
+      expect(r.caixaMm.y).toBeGreaterThanOrEqual(y0);
+      expect(r.caixaMm.x + r.caixaMm.w).toBeLessThanOrEqual(x0 + areaMm.largura);
+      expect(r.caixaMm.y + r.caixaMm.h).toBeLessThanOrEqual(y0 + areaMm.altura);
+    }
+  });
+
+  it('com areaMm justa em cima, o rótulo do furo no topo vai para o lado em vez de sair da folha', () => {
+    const furos: Furo[] = [{ nome: '1', norte: 8273100, leste: 600200, cota: 311 }];
+    const areaMm = { largura: 30, altura: 6, x: -15, y: -3 }; // furo no centro; sem espaço acima nem abaixo para o par empilhado
+    const [nome] = posicionarRotulos(furos, [10.9], 500, ESTILO_PADRAO, areaMm);
+    expect(nome.caixaMm.y).toBeGreaterThanOrEqual(-3);
+    expect(nome.caixaMm.y + nome.caixaMm.h).toBeLessThanOrEqual(3);
   });
 });
