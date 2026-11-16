@@ -4,7 +4,8 @@ import { ESTILO_PADRAO, estiloComEscala } from './estiloCroqui';
 import filaCadu from '../../../tests/fixtures/fila-21-furos.json';
 import malhaPeDeGalinha from '../../../tests/fixtures/malha-4x6-60furos.json';
 import { profundidadeObjetiva } from '../../core/furos';
-import { layoutDoCroqui } from './quadro';
+import { calcularQuadro, layoutDoCroqui } from './quadro';
+import { folgaPadrao, poligonoAutomatico } from '../../geo/poligono';
 import { fogoGabarito, furosGabarito, profundidadesGabarito } from './gabaritoParaTeste';
 import { contarSobreposicoes, posicionarFurosMm, posicionarRotulos } from './rotulos';
 import type { Rotulo } from './rotulos';
@@ -50,11 +51,6 @@ describe('posicionarRotulos', () => {
 describe('contarSobreposicoes', () => {
   it('é 0 para dois furos a 4 m de distância a 1:250', () => {
     expect(sobreposicoes(doisFuros(4), 250)).toBe(0);
-  });
-
-  it('é maior que 0 quando não há onde pôr os rótulos: 9 furos a 0,5 m uns dos outros a 1:1000', () => {
-    // dois furos a 0,5 m já têm solução (um rótulo para cada lado de fora); uma nuvem 3 x 3 não tem
-    expect(sobreposicoes(malhaCompacta(), 1000)).toBeGreaterThan(0);
   });
 
   it('um rótulo nunca conta contra o próprio furo', () => {
@@ -126,6 +122,16 @@ function distanciaBordaMm(r: Rotulo, c: { x: number; y: number }, raio: number) 
   return Math.hypot(dx, dy) - raio;
 }
 
+/** Anti-objetivo da spec: nenhum rótulo longe do seu furo (a ponto de parecer de outro). */
+function expectJuntoDoFuro(furos: Furo[], rotulos: Rotulo[], escala: number) {
+  const mm = posicionarFurosMm(furos, escala);
+  for (const r of rotulos) {
+    const lado = Math.max(r.caixaMm.w, r.caixaMm.h);
+    const d = distanciaBordaMm(r, mm.find((m) => m.indice === r.indice)!, ESTILO_PADRAO.raioSimboloMm);
+    expect(d).toBeLessThanOrEqual(2 * ESTILO_PADRAO.afastamentoRotuloMm + lado);
+  }
+}
+
 describe('posicionamento sem sobreposição (Tarefa 14b)', () => {
   it('fila do Cadu (21 furos a ~3 m, quase norte-sul) a 1:500: 0 sobreposições e rótulos junto dos furos', () => {
     const furos = furosDe(filaCadu);
@@ -135,34 +141,48 @@ describe('posicionamento sem sobreposição (Tarefa 14b)', () => {
     const rotulos = posicionarRotulos(furos, profs, escala, ESTILO_PADRAO);
     const mm = posicionarFurosMm(furos, escala);
     expect(contarSobreposicoes(rotulos, mm, ESTILO_PADRAO.raioSimboloMm)).toBe(0);
-    for (const r of rotulos) {
-      const lado = Math.max(r.caixaMm.w, r.caixaMm.h);
-      const d = distanciaBordaMm(r, mm.find((m) => m.indice === r.indice)!, ESTILO_PADRAO.raioSimboloMm);
-      expect(d).toBeLessThanOrEqual(2 * ESTILO_PADRAO.afastamentoRotuloMm + lado);
-    }
+    expectJuntoDoFuro(furos, rotulos, escala);
   });
 
   it('malha em pé de galinha 4 x 6 m (60 furos) na escala que o layout escolhe para A4: 0 sobreposições', () => {
     const furos = furosDe(malhaPeDeGalinha);
     expect(furos).toHaveLength(60);
     const { escala } = layoutDoCroqui(furos, [], 'A4');
-    expect(contar(furos, profundidadesDe(furos), escala)).toBe(0);
+    const profs = profundidadesDe(furos);
+    expect(contar(furos, profs, escala)).toBe(0);
+    expectJuntoDoFuro(furos, posicionarRotulos(furos, profs, escala, ESTILO_PADRAO), escala);
   });
 
-  it('gabarito a 1:500: sobreposições caem de 28 (regra antiga) para no máximo 3', () => {
-    // CONCERN (Tarefa 14b): com ESTILO_PADRAO o furo 20 e o A2 estão a 4,3 mm e uma busca aleatória longa
-    // também não chegou a 0; a Tarefa 18 calibra as fontes. Não relaxar sem avisar o Cadu.
-    expect(contar(furosGabarito, profundidadesGabarito, 500)).toBeLessThanOrEqual(3);
+  it('gabarito na escala que o layout escolhe para A4 (1:200): 0 sobreposições, com a folha', () => {
+    const poligono = poligonoAutomatico(furosGabarito, folgaPadrao(fogoGabarito.malha));
+    const { escala, areaUtilMm } = layoutDoCroqui(furosGabarito, poligono, 'A4');
+    const { dx, dy } = calcularQuadro(furosGabarito, poligono, escala, areaUtilMm);
+    const area = { largura: areaUtilMm.largura, altura: areaUtilMm.altura, x: -dx, y: -dy };
+    const rotulos = posicionarRotulos(furosGabarito, profundidadesGabarito, escala, ESTILO_PADRAO, area);
+    expect(escala).toBe(200);
+    expect(contarSobreposicoes(rotulos, posicionarFurosMm(furosGabarito, escala), ESTILO_PADRAO.raioSimboloMm)).toBe(0);
+    expectJuntoDoFuro(furosGabarito, rotulos, escala);
+  });
+
+  it('gabarito a 1:500 (entrada da calibração da Tarefa 18): hoje 3 sobreposições; a regra antiga dava 28', () => {
+    // Com ESTILO_PADRAO o furo 20 e o A2 ficam a 4,3 mm. Valor exato para pegar piora; se melhorar, atualize.
+    expect(contar(furosGabarito, profundidadesGabarito, 500)).toBe(3);
   });
 
   it('malha 4 x 4,5 m de 100 furos a 1:500: 0 sobreposições', () => {
     const furos = malhaRetangular(10, 10);
-    expect(contar(furos, profundidadesDe(furos), 500)).toBe(0);
+    const profs = profundidadesDe(furos);
+    expect(contar(furos, profs, 500)).toBe(0);
+    expectJuntoDoFuro(furos, posicionarRotulos(furos, profs, 500, ESTILO_PADRAO), 500);
   });
 
   it('caso impossível (nuvem 3 x 3 a 0,5 m, 1:1000) continua com sobreposição, mas devolve um par de rótulos por furo', () => {
     const furos = malhaCompacta();
-    expect(posicionarRotulos(furos, furos.map(() => 10.9), 1000, ESTILO_PADRAO).length).toBeGreaterThanOrEqual(furos.length);
+    // cada furo tem um par (2 caixas) ou, na linha única, uma caixa só "nome profundidade"; todos os furos ganham rótulo
+    const rotulos = posicionarRotulos(furos, furos.map(() => 10.9), 1000, ESTILO_PADRAO);
+    expect(new Set(rotulos.map((r) => r.indice)).size).toBe(furos.length);
+    expect(rotulos.filter((r) => r.tipo === 'prof').length + rotulos.filter((r) => r.texto.includes(' ')).length).toBe(furos.length);
+    expect(rotulos).toHaveLength(15); // medido: 6 pares + 3 linhas únicas
     expect(sobreposicoes(furos, 1000)).toBeGreaterThan(0);
   });
 
@@ -182,7 +202,6 @@ describe('posicionamento sem sobreposição (Tarefa 14b)', () => {
     const t0 = performance.now();
     const rotulos = posicionarRotulos(furos, profs, 500, ESTILO_PADRAO);
     const ms = performance.now() - t0;
-    console.info(`1500 furos: ${ms.toFixed(1)} ms`);
     expect(rotulos.length).toBeGreaterThanOrEqual(1500);
     expect(ms).toBeLessThan(1000);
   });

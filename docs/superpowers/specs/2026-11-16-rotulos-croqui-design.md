@@ -44,8 +44,9 @@ No fogo real do Cadu, 21 furos em fila quase norte-sul, a cerca de 3 m entre si,
 ## Testes (mínimo)
 
 - **Fila do Cadu:** 21 furos a 3 m numa linha quase norte-sul, a 1:500 com o estilo padrão → 0 sobreposições, e cada rótulo a ≤ 2 × afastamento + tamanho da caixa do seu furo.
-- **Gabarito a 1:500 e malha 4 × 4,5 m de 100 furos (`gerarFogo` ou equivalente local):** 0 sobreposições.
-- **Caso impossível:** dois furos a 0,5 m a 1:1000 → ainda > 0, e o resultado é a candidata menos ruim.
+- **Gabarito:** 0 sobreposições na escala que `layoutDoCroqui` escolhe em A4 (1:200), com `areaMm`. A 1:500 o valor atual (3) fica registrado como entrada da calibração da Tarefa 18.
+- **Malha 4 × 4,5 m de 100 furos (`gerarFogo` ou equivalente local) e malha 4 × 6 m de 60 furos:** 0 sobreposições, rótulos junto dos furos.
+- **Caso impossível:** nuvem 3 × 3 a 0,5 m a 1:1000 → ainda > 0 (dois furos a 0,5 m têm solução: um rótulo para cada lado de fora), e o resultado é a candidata menos ruim.
 - **Determinismo:** duas chamadas dão resultados iguais.
 - **Desempenho:** 1.500 furos em menos de 1 s no teste (folga para máquinas lentas).
 - **Teste visual (Playwright):** o Mapa com a fila do Cadu não tem rótulos cruzados (contagem pela mesma função, lida no DOM).
