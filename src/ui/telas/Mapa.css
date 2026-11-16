@@ -1,0 +1,176 @@
+.pm-mapa {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+
+/* A área de trabalho acompanha a janela: só o quadro do mapa se mexe. */
+.pm-trabalho:has(.pm-mapa) {
+  display: flex;
+  flex-direction: column;
+}
+
+.pm-mapa__acoes {
+  margin-left: auto;
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.pm-mapa__barra {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.pm-mapa__camadas {
+  display: flex;
+  gap: 6px 16px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font: var(--texto-13) / var(--altura-linha) var(--fonte-texto);
+}
+
+.pm-mapa__camadas legend {
+  float: left;
+  padding: 0 4px 0 0;
+  font-weight: 700;
+}
+
+.pm-mapa__camada {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.pm-mapa__camada--off {
+  color: var(--cor-texto-2);
+  cursor: not-allowed;
+}
+
+.pm-mapa__dados {
+  margin: 0 0 0 auto;
+  font: var(--texto-13) / var(--altura-linha) var(--fonte-texto);
+  color: var(--cor-texto-2);
+}
+
+.pm-mapa__quadro {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--cor-placa-alt);
+  border: var(--borda);
+  box-shadow: var(--sombra);
+  cursor: grab;
+  touch-action: none;
+}
+
+.pm-mapa__quadro:active {
+  cursor: grabbing;
+}
+
+.pm-mapa__quadro:focus-visible {
+  outline: 3px solid var(--pepita);
+  outline-offset: 2px;
+  box-shadow: var(--anel-foco);
+}
+
+.pm-mapa__vista {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+}
+
+.pm-mapa__alca {
+  fill: var(--pepita);
+  stroke: var(--contorno);
+  cursor: move;
+}
+
+.pm-mapa__alca:hover {
+  fill: var(--cor-placa);
+}
+
+/* Norte e escala gráfica: molduras da tela; o desenho em si continua sóbrio. */
+.pm-mapa__norte,
+.pm-mapa__escala {
+  position: absolute;
+  background: var(--cor-placa);
+  color: var(--cor-texto);
+  border: 2px solid var(--cor-borda);
+  font: 700 var(--display-10) / 1 var(--fonte-display);
+  pointer-events: none;
+}
+
+.pm-mapa__norte {
+  top: 10px;
+  right: 10px;
+  padding: 6px 8px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.pm-mapa__escala {
+  left: 10px;
+  bottom: 10px;
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font: 700 var(--texto-13) / 1 var(--fonte-texto);
+}
+
+.pm-mapa__escala-barra {
+  display: block;
+  height: 6px;
+  background: var(--cor-texto);
+  border-left: 2px solid var(--cor-texto);
+  border-right: 2px solid var(--cor-texto);
+}
+
+.pm-mapa__vazio {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  font-weight: 700;
+}
+
+.pm-mapa__vazio p {
+  margin: 0;
+}
+
+/* Janelas pequenas: cabeçalho enxuto para o mapa ganhar altura. */
+.pm-mapa--compacto .pm-tela__cab {
+  margin-bottom: 8px;
+}
+
+.pm-mapa--compacto .pm-tela__cab p {
+  display: none;
+}
+
+.pm-mapa--compacto .pm-mapa__barra {
+  margin-bottom: 8px;
+}
+
+.pm-trabalho:has(.pm-mapa--compacto) {
+  padding-top: 12px;
+  padding-bottom: 8px;
+}
+
+.pm-trabalho:has(.pm-mapa--compacto) .pm-mensagem {
+  margin-bottom: 8px;
+  padding: 6px 12px;
+}

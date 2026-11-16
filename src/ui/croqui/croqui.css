@@ -1,0 +1,62 @@
+/* Croqui na tela (modo 'tela'). Só papéis de cor do tema: o desenho acompanha o tema claro/escuro.
+   No PDF (modo 'impressao') nada daqui é usado. */
+.pm-croqui {
+  display: block;
+  width: 100%;
+  height: 100%;
+  font-family: var(--fonte-texto);
+}
+
+.pm-croqui__fundo {
+  fill: var(--cor-placa);
+}
+
+.pm-croqui__grade {
+  fill: none;
+  stroke: var(--cor-texto-2);
+}
+
+.pm-croqui__grade-texto {
+  fill: var(--cor-texto-2);
+  stroke: none;
+}
+
+.pm-croqui__poligono {
+  stroke: var(--cor-laterita-texto);
+}
+
+.pm-croqui__simbolo {
+  color: var(--cor-texto);
+}
+
+.pm-croqui__rotulo,
+.pm-croqui__texto,
+.pm-croqui__status {
+  fill: var(--cor-texto);
+  stroke: none;
+}
+
+.pm-croqui__legenda-caixa {
+  fill: var(--cor-placa);
+  stroke: var(--cor-texto);
+}
+
+.pm-croqui__anel--ok {
+  stroke: var(--status-ok);
+}
+
+.pm-croqui__anel--raso {
+  stroke: var(--status-raso);
+}
+
+.pm-croqui__anel--profundo {
+  stroke: var(--status-profundo);
+}
+
+.pm-croqui__anel--nao_perfurado {
+  stroke: var(--status-nao-perfurado);
+}
+
+.pm-croqui__anel--fechado {
+  stroke: var(--status-fechado);
+}
