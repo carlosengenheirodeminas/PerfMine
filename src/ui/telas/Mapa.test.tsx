@@ -1,10 +1,11 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { novoProjeto } from '../../core/projeto';
 import type { Furo } from '../../core/tipos';
 import { fogoGabarito, furosGabarito } from '../croqui/gabaritoParaTeste';
-import { useEstado } from '../estado';
+import { layoutDoCroqui } from '../croqui/quadro';
+import { calcularTudo, useEstado } from '../estado';
 import { Mapa } from './Mapa';
 
 function carregar(furos: Furo[] = furosGabarito) {
@@ -80,5 +81,71 @@ describe('Mapa', () => {
     expect(vista.style.transform).not.toBe(antes);
     fireEvent.click(screen.getByRole('button', { name: 'Centralizar' }));
     expect(vista.style.transform).toBe(antes);
+  });
+});
+
+describe('Mapa: arraste dos vértices', () => {
+  const LARGURA = 800;
+  const ALTURA = 400;
+
+  beforeEach(() => {
+    // jsdom não faz layout: o quadro do mapa passa a medir 800 x 400 px, na origem da janela
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(LARGURA);
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(ALTURA);
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      x: 0, y: 0, left: 0, top: 0, right: LARGURA, bottom: ALTURA, width: LARGURA, height: ALTURA, toJSON: () => ({}),
+    });
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  const evento = (tipo: string, x: number, y: number) =>
+    new MouseEvent(tipo, { clientX: x, clientY: y, button: 0, bubbles: true, cancelable: true });
+
+  function preparar() {
+    const original = useEstado.getState().definirPoligono;
+    const espiao = vi.fn(original);
+    useEstado.setState({ definirPoligono: espiao });
+    const { container } = render(<Mapa />);
+    const projeto = useEstado.getState().projeto;
+    const calc = calcularTudo(projeto);
+    const layout = layoutDoCroqui(projeto.furos, calc.poligono, 'A4');
+    const { largura, altura } = layout.areaUtilMm;
+    const fit = Math.min(LARGURA / largura, ALTURA / altura);
+    const alca = container.querySelector('.pm-mapa__alca') as SVGCircleElement;
+    const quadro = container.querySelector('.pm-mapa__quadro') as HTMLElement;
+    // posição da alça em pixels (vista inicial: sem zoom nem deslocamento)
+    const px = (LARGURA - largura * fit) / 2 + Number(alca.getAttribute('cx')) * fit;
+    const py = (ALTURA - altura * fit) / 2 + Number(alca.getAttribute('cy')) * fit;
+    return { espiao, calc, layout, fit, alca, quadro, px, py };
+  }
+
+  it('o vértice acompanha o ponteiro sem deriva, mesmo arrastando para fora (extremo do polígono)', () => {
+    const { espiao, calc, layout, fit, alca, quadro, px, py } = preparar();
+    const original = calc.poligono[0];
+    const mover = (x: number, y: number) => act(() => void quadro.dispatchEvent(evento('pointermove', x, y)));
+
+    act(() => void alca.dispatchEvent(evento('pointerdown', px, py)));
+    mover(px - 20, py - 10);
+    mover(px - 60, py - 25);
+    mover(px - 80, py - 40); // para fora do desenho: o extremo muda a extensão do polígono
+    expect(espiao).not.toHaveBeenCalled();
+    act(() => void quadro.dispatchEvent(evento('pointerup', px - 80, py - 40)));
+
+    expect(espiao).toHaveBeenCalledTimes(1);
+    const [vertices, automatico] = espiao.mock.calls[0];
+    expect(automatico).toBe(false);
+    const m = (layout.escala / 1000) / fit; // metros por pixel
+    expect(vertices[0].leste).toBeCloseTo(original.leste - 80 * m, 6);
+    expect(vertices[0].norte).toBeCloseTo(original.norte + 40 * m, 6);
+    expect(vertices).toHaveLength(calc.poligono.length);
+    expect(vertices[1]).toEqual(calc.poligono[1]);
+  });
+
+  it('clicar na alça sem mover não grava nada', () => {
+    const { espiao, alca, quadro, px, py } = preparar();
+    act(() => void alca.dispatchEvent(evento('pointerdown', px, py)));
+    act(() => void quadro.dispatchEvent(evento('pointerup', px, py)));
+    expect(espiao).not.toHaveBeenCalled();
+    expect(useEstado.getState().projeto.poligonoFogo.automatico).toBe(true);
   });
 });

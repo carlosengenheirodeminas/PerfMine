@@ -61,3 +61,26 @@ describe('estiloComEscala', () => {
     expect(e.raioSimboloMm).toBe(ESTILO_PADRAO.raioSimboloMm);
   });
 });
+
+describe('Rotulo: tipo e índice do furo', () => {
+  it('cada rótulo diz se é nome ou profundidade e a qual furo (índice) pertence', () => {
+    const rotulos = posicionarRotulos(doisFuros(4), [10.9, 8.2], 500, ESTILO_PADRAO);
+    expect(rotulos.map((r) => [r.tipo, r.indice])).toEqual([
+      ['nome', 0],
+      ['prof', 0],
+      ['nome', 1],
+      ['prof', 1],
+    ]);
+  });
+
+  it('furos com o mesmo nome não se anulam: o rótulo só ignora o furo de mesmo índice', () => {
+    const caixaMm = { x: 9, y: 9, w: 2, h: 2 };
+    const rotulo = { furo: '1', indice: 0, tipo: 'nome' as const, texto: '1', caixaMm };
+    const furosMm = [
+      { furo: '1', indice: 0, x: 10, y: 10 },
+      { furo: '1', indice: 1, x: 10, y: 10 },
+    ];
+    // só o símbolo do furo de índice 1 conta (o do próprio rótulo é ignorado)
+    expect(contarSobreposicoes([rotulo], furosMm, 1.2)).toBe(1);
+  });
+});

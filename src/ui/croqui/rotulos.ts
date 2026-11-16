@@ -17,6 +17,10 @@ export interface PontoMm {
 
 export interface Rotulo {
   furo: string;
+  /** Posição do furo na lista de furos: identifica o dono do rótulo mesmo com nomes repetidos. */
+  indice: number;
+  /** 'nome' fica acima do símbolo; 'prof' (profundidade objetiva) abaixo. */
+  tipo: 'nome' | 'prof';
   texto: string;
   caixaMm: { x: number; y: number; w: number; h: number };
 }
@@ -61,10 +65,14 @@ export function mmParaUtm(p: PontoMm, o: Origem, escala: number): PontoUTM {
 }
 
 /** Posição de cada furo válido no quadro de papel (furos sem coordenada ficam de fora). */
-export function posicionarFurosMm(furos: Furo[], escala: number): (PontoMm & { furo: string })[] {
+export function posicionarFurosMm(furos: Furo[], escala: number): (PontoMm & { furo: string; indice: number })[] {
   const origem = origemFuros(furos);
   if (!origem) return [];
-  return furos.filter(furoValido).map((f) => ({ furo: f.nome, ...utmParaMm(f, origem, escala) }));
+  const lista: (PontoMm & { furo: string; indice: number })[] = [];
+  furos.forEach((f, indice) => {
+    if (furoValido(f)) lista.push({ furo: f.nome, indice, ...utmParaMm(f, origem, escala) });
+  });
+  return lista;
 }
 
 /** Um rótulo de nome (acima do símbolo) e um de profundidade (abaixo) por furo válido. */
@@ -87,11 +95,15 @@ export function posicionarRotulos(
     const wProf = larguraTextoMm(texto, estilo.fonteProfPt);
     rotulos.push({
       furo: f.nome,
+      indice: i,
+      tipo: 'nome',
       texto: f.nome,
       caixaMm: { x: x - wNome / 2, y: y - estilo.raioSimboloMm - estilo.afastamentoRotuloMm - hNome, w: wNome, h: hNome },
     });
     rotulos.push({
       furo: f.nome,
+      indice: i,
+      tipo: 'prof',
       texto,
       caixaMm: { x: x - wProf / 2, y: y + estilo.raioSimboloMm + estilo.afastamentoRotuloMm, w: wProf, h: hProf },
     });
@@ -112,11 +124,11 @@ function caixaToca(c: Caixa, p: PontoMm, raio: number) {
 
 /**
  * Conta (a) pares de caixas de rótulo que se cruzam e (b) caixas que invadem o símbolo de OUTRO furo.
- * Se os furos trouxerem o nome (`furo`), o rótulo nunca conta contra o próprio furo.
+ * Se os furos trouxerem o índice (`indice`), o rótulo nunca conta contra o próprio furo (nomes repetidos não se anulam).
  */
 export function contarSobreposicoes(
   rotulos: Rotulo[],
-  furosMm: (PontoMm & { furo?: string })[],
+  furosMm: (PontoMm & { indice?: number })[],
   raioMm: number,
 ): number {
   let n = 0;
@@ -127,7 +139,7 @@ export function contarSobreposicoes(
   }
   for (const r of rotulos) {
     for (const f of furosMm) {
-      if (f.furo !== undefined && f.furo === r.furo) continue;
+      if (f.indice !== undefined && f.indice === r.indice) continue;
       if (caixaToca(r.caixaMm, f, raioMm)) n++;
     }
   }

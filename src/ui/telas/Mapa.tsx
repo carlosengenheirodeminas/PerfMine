@@ -2,12 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent, PointerEvent } from 'react';
 import type { PontoUTM } from '../../core/tipos';
 import { areaPoligono } from '../../geo/poligono';
-import { escolherLayout } from '../../geo/escala';
 import { Botao } from '../componentes/Botao';
 import { CroquiSvg } from '../croqui/CroquiSvg';
-import { calcularQuadro } from '../croqui/quadro';
+import { calcularQuadro, layoutDoCroqui } from '../croqui/quadro';
 import { ESTILO_PADRAO, estiloComEscala } from '../croqui/estiloCroqui';
-import { extensaoFuros, furoValido } from '../croqui/rotulos';
+import { furoValido } from '../croqui/rotulos';
 import { useCalculos, useEstado } from '../estado';
 import { useCompacto } from '../useCompacto';
 import { VISTA_INICIAL, ajuste, arrastar, barraEscala, pixelParaMm, transformacao, zoomEm } from '../mapa/vista';
@@ -52,11 +51,12 @@ export function Mapa() {
   const alca = useRef<number | null>(null);
 
   const validos = useMemo(() => projeto.furos.filter(furoValido), [projeto.furos]);
-  const layout = useMemo(() => escolherLayout(extensaoFuros(validos), 'A4'), [validos]);
+  const layout = useMemo(() => layoutDoCroqui(projeto.furos, calc.poligono, 'A4'), [projeto.furos, calc.poligono]);
   const { escala, areaUtilMm: areaMm } = layout;
   const estilo = useMemo(() => estiloComEscala(ESTILO_PADRAO, projeto.croqui.escalaFonte || 1), [projeto.croqui.escalaFonte]);
   const poligono = rascunho ?? calc.poligono;
-  const quadro = useMemo(() => calcularQuadro(projeto.furos, poligono, escala, areaMm), [projeto.furos, poligono, escala, areaMm]);
+  // O enquadramento usa só o polígono já gravado: durante o arraste ele não muda e a alça não escorrega.
+  const quadro = useMemo(() => calcularQuadro(projeto.furos, calc.poligono, escala, areaMm), [projeto.furos, calc.poligono, escala, areaMm]);
   const conferencia = projeto.furos.some((f) => f.perf != null || f.desmonte != null) ? calc.conferencia : undefined;
   const vazio = validos.length === 0;
 
@@ -128,7 +128,9 @@ export function Mapa() {
     pan.current = null;
     if (alca.current !== null) {
       alca.current = null;
-      if (rascunho) definirPoligono(rascunho, false);
+      // só grava se algum vértice realmente mudou (um clique na alça não vira polígono manual)
+      const mudou = rascunho?.some((v, i) => v.norte !== calc.poligono[i]?.norte || v.leste !== calc.poligono[i]?.leste);
+      if (rascunho && mudou) definirPoligono(rascunho, false);
       setRascunho(null);
     }
   };
@@ -149,7 +151,6 @@ export function Mapa() {
               e.stopPropagation();
               if (e.button !== 0) return;
               alca.current = i;
-              setRascunho(poligono);
               (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
             }}
           />
@@ -226,6 +227,7 @@ export function Mapa() {
               tipos={calc.tipos}
               profundidades={calc.profundidades}
               poligono={poligono}
+              poligonoQuadro={calc.poligono}
               escala={escala}
               areaMm={areaMm}
               estilo={estilo}

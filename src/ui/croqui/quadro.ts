@@ -1,5 +1,7 @@
 import type { Furo, PontoUTM } from '../../core/tipos';
-import { furoValido, mmParaUtm, origemFuros, utmParaMm } from './rotulos';
+import { escolherLayout } from '../../geo/escala';
+import type { Folha, Layout } from '../../geo/escala';
+import { extensaoFuros, furoValido, mmParaUtm, origemFuros, utmParaMm } from './rotulos';
 import type { Origem, PontoMm } from './rotulos';
 
 /**
@@ -46,4 +48,12 @@ export function calcularQuadro(
     },
     deSvg: (p) => mmParaUtm({ x: p.x - dx, y: p.y - dy }, origem, escala),
   };
+}
+
+/**
+ * Escala, orientação e área útil do croqui: a extensão considerada é a dos furos válidos UNIDA ao polígono,
+ * para o polígono (que passa dos furos pela folga) nunca sair da folha. Única fonte para a tela Mapa e o PDF.
+ */
+export function layoutDoCroqui(furos: Furo[], poligono: PontoUTM[], folha: Folha): Layout {
+  return escolherLayout(extensaoFuros([...furos.filter(furoValido), ...poligono.filter(furoValido)]), folha);
 }

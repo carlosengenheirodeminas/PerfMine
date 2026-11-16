@@ -26,6 +26,9 @@ export interface CroquiProps {
   modo: 'tela' | 'impressao';
   /** Camadas que a tela Mapa liga e desliga; tudo ligado por padrão. */
   camadas?: { poligono?: boolean; furos?: boolean; rotulos?: boolean };
+  /** Polígono que define o enquadramento (centralização); padrão: `poligono`. A tela Mapa passa o polígono já gravado
+   *  para o desenho não deslizar enquanto um vértice é arrastado. */
+  poligonoQuadro?: PontoUTM[];
   /** Desenhado por cima de tudo, no mesmo sistema de milímetros do SVG (alças do polígono, por exemplo). */
   sobreposicao?: ReactNode;
 }
@@ -57,7 +60,7 @@ export function CroquiSvg(p: CroquiProps) {
   const { furos, tipos, profundidades, poligono, escala, areaMm, estilo, conferencia, imagem, modo } = p;
   const tela = modo === 'tela';
   const camadas = { poligono: true, furos: true, rotulos: true, ...p.camadas };
-  const quadro = calcularQuadro(furos, poligono, escala, areaMm);
+  const quadro = calcularQuadro(furos, p.poligonoQuadro ?? poligono, escala, areaMm);
   const { dx, dy } = quadro;
 
   // Cada elemento recebe a classe (tela) ou os atributos de cor explícitos (impressão).
@@ -209,7 +212,7 @@ export function CroquiSvg(p: CroquiProps) {
             );
           })}
         {rotulos.map((l, i) => {
-          const nome = i % 2 === 0;
+          const nome = l.tipo === 'nome';
           const h = nome ? alturaNome : alturaProf;
           return (
             <text
