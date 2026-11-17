@@ -84,9 +84,9 @@ export function CroquiSvg(p: CroquiProps) {
   // ---- grade UTM ----
   let grade: ReactNode = null;
   if (p.grade && quadro.origem) {
-    // Mesma extensão que define a escala (furos + polígono): se o polígono estiver longe dos furos, a folha sai em
+    // Mesma fonte do enquadramento (furos + p.poligonoQuadro ?? poligono): se o polígono estiver longe dos furos, a folha sai em
     // escala pequena e o passo precisa acompanhar. O teto garante poucas linhas, seja qual for a entrada.
-    const ext = extensaoFuros([...furos.filter(furoValido), ...poligono.filter(furoValido)]);
+    const ext = extensaoFuros([...furos.filter(furoValido), ...(p.poligonoQuadro ?? poligono).filter(furoValido)]);
     const janelaM = (Math.max(areaMm.largura, areaMm.altura) * escala) / 1000;
     let passo = passoGrade(Math.max(ext.largura, ext.altura, 1));
     if (janelaM / passo > MAX_LINHAS_GRADE) passo = passoGrade(janelaM);

@@ -28,6 +28,21 @@ describe('CroquiSvg', () => {
     expect(container.textContent).toContain('10,9');
   });
 
+  it('teto da grade: passo vindo dos furos (5 m) com janela de ~1,4 km não gera milhares de marcas', () => {
+    // Construído sem layoutDoCroqui para a fonte do passo (extensão dos furos, ~5 m) e a janela (escala 1:5000) divergirem.
+    const furos = [
+      { nome: '1', norte: 8273100, leste: 600000, cota: 300 },
+      { nome: '2', norte: 8273103, leste: 600004, cota: 300 },
+      { nome: '3', norte: 8273105, leste: 600002, cota: 300 },
+    ];
+    const { container } = render(
+      <CroquiSvg {...base} furos={furos} tipos={tiposGabarito.slice(0, 3)} profundidades={[1, 2, 3]} poligono={[]}
+        escala={5000} areaMm={{ largura: 277, altura: 155 }} />,
+    );
+    // Com o teto: <= 40 x 40 cruzes + <= 2 x 40 marcas de borda (cada uma com texto) -> no máximo 2 x 40 x 40 elementos.
+    expect(container.querySelectorAll('.pm-croqui__grade *').length).toBeLessThanOrEqual(2 * 40 * 40);
+  });
+
   it('modo impressão não usa var() nem classes pm-', () => {
     const html = renderToStaticMarkup(<CroquiSvg {...base} modo="impressao" />);
     expect(html).not.toContain('var(');
