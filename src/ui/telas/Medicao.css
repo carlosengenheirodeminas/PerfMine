@@ -1,0 +1,260 @@
+.pm-med {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+
+/* Só a grade rola: a área de trabalho da tela Medição acompanha a janela. */
+.pm-trabalho:has(.pm-med) {
+  display: flex;
+  flex-direction: column;
+}
+
+.pm-med .pm-tela__cab {
+  margin-bottom: 0;
+  align-items: flex-end;
+}
+
+.pm-med__tolerancia {
+  margin-left: auto;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+
+.pm-med__tolerancia .pm-campo__entrada {
+  width: 8ch;
+  flex: none;
+  text-align: right;
+}
+
+.pm-med__tolerancia .pm-campo__erro {
+  flex-basis: 100%;
+}
+
+/* Resumo: um selo e uma contagem por status, mais o % OK */
+.pm-med__contagens {
+  list-style: none;
+  margin: 0;
+  padding: 10px 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  align-items: center;
+}
+
+.pm-med__contagens li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--texto-15);
+}
+
+.pm-med__contagens b {
+  font-variant-numeric: tabular-nums;
+  min-width: 2ch;
+}
+
+.pm-med__pct {
+  margin-left: auto;
+  font-weight: 700;
+}
+
+.pm-med__pct b {
+  font-size: var(--texto-15);
+}
+
+.pm-med__painel {
+  flex: 1;
+  min-height: 160px;
+  min-width: 0;
+}
+
+.pm-med__vazio {
+  margin: 0;
+  padding: 40px 24px;
+  text-align: center;
+  color: var(--cor-texto-2);
+}
+
+.pm-med__rolagem {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+/* Larguras explícitas em ch, como na grade de furos: a caixa de digitação não conta no
+   cálculo automático. --folga = padding da célula (12) + borda da caixa (4) + padding da caixa (8). */
+.pm-med__tabela {
+  --folga: 24px;
+  --l-furo: calc(6ch + 12px); /* RB12 */
+  --l-obj: calc(6ch + 12px); /* 25,5 */
+  --l-medida: calc(7ch + var(--folga)); /* 25,55 */
+  --l-desvio: calc(8ch + 12px); /* +10,25; cabeçalho "Δ Desm." */
+  --l-desvio-dif: calc(11ch + 12px); /* cabeçalho "Δ Desm.−Perf." numa linha só */
+  --l-status: calc(16ch + 40px); /* selo: letra + Fechado/assoreado */
+  table-layout: fixed;
+  border-collapse: collapse;
+  width: 100%;
+  min-width: calc(var(--l-furo) + var(--l-obj) + 2 * var(--l-medida) + 2 * var(--l-desvio) + var(--l-desvio-dif) + var(--l-status));
+  font-variant-numeric: tabular-nums;
+}
+
+.pm-med__col-furo { width: var(--l-furo); }
+.pm-med__col-obj { width: var(--l-obj); }
+.pm-med__col-medida { width: var(--l-medida); }
+.pm-med__col-desvio { width: var(--l-desvio); }
+.pm-med__col-desvio-dif { width: var(--l-desvio-dif); }
+.pm-med__col-status { width: var(--l-status); }
+
+.pm-med__tabela thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--cor-placa);
+  text-align: right;
+  font: 700 var(--texto-13) / var(--altura-linha) var(--fonte-texto);
+  padding: 8px 6px;
+  border-bottom: 2px solid var(--cor-borda);
+  vertical-align: bottom;
+  white-space: nowrap;
+}
+
+.pm-med__tabela td,
+.pm-med__tabela tbody th {
+  padding: 3px 6px;
+  text-align: right;
+  font-weight: 400;
+  border-bottom: 1px solid color-mix(in srgb, var(--cor-estrato) 40%, transparent);
+}
+
+.pm-med__tabela .pm-med__esq,
+.pm-med__tabela td.pm-med__status,
+.pm-med__tabela tbody th.pm-med__furo {
+  text-align: left;
+}
+
+.pm-med__tabela tbody th.pm-med__furo {
+  font-weight: 700;
+}
+
+.pm-med__linha:nth-child(even) {
+  background: var(--cor-placa-alt);
+}
+
+.pm-med__objetiva {
+  font-weight: 700;
+}
+
+.pm-med__medida {
+  position: relative;
+}
+
+.pm-med__celula {
+  font: inherit;
+  color: inherit;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  text-align: right;
+  background: transparent;
+  border: 2px solid transparent;
+  border-radius: 0;
+  padding: 3px 4px;
+}
+
+.pm-med__celula:hover {
+  border-color: color-mix(in srgb, var(--cor-estrato) 70%, transparent);
+}
+
+.pm-med__celula:focus {
+  outline: none;
+  background: var(--cor-campo);
+  border-color: var(--pepita);
+  box-shadow: var(--anel-foco);
+}
+
+.pm-med__celula[aria-invalid='true'] {
+  border-color: var(--status-nao-perfurado);
+}
+
+/* Mensagem de erro da célula: balão logo abaixo, sem mudar a altura da linha */
+.pm-med__erro {
+  position: absolute;
+  z-index: 3;
+  top: calc(100% - 3px);
+  right: 6px;
+  width: max-content;
+  max-width: 32ch;
+  text-align: left;
+  padding: 4px 8px;
+  font: 600 var(--texto-13) / var(--altura-linha) var(--fonte-texto);
+  color: var(--cor-sobre-laterita);
+  background: var(--status-nao-perfurado);
+  border: 2px solid var(--cor-borda);
+}
+
+/* Janelas pequenas: cabeçalho enxuto e linhas mais baixas.
+   O título do resumo fica só para leitores de tela: os selos já dizem tudo. */
+.pm-med--compacto .pm-med__resumo .pm-painel__titulo {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  padding: 0;
+  border: 0;
+}
+
+.pm-med--compacto .pm-med__celula,
+.pm-med--compacto .pm-selo {
+  line-height: 1.25;
+}
+
+.pm-med--compacto {
+  gap: 8px;
+}
+
+.pm-med--compacto .pm-tela__cab p {
+  display: none;
+}
+
+.pm-med--compacto .pm-med__contagens {
+  padding: 6px 12px;
+  gap: 4px 14px;
+}
+
+.pm-med--compacto .pm-painel__titulo {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+.pm-med--compacto .pm-med__celula {
+  padding-top: 1px;
+  padding-bottom: 1px;
+}
+
+.pm-med--compacto .pm-med__tabela td,
+.pm-med--compacto .pm-med__tabela tbody th {
+  padding-top: 1px;
+  padding-bottom: 1px;
+}
+
+.pm-med--compacto .pm-med__tabela thead th {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+.pm-trabalho:has(.pm-med--compacto) {
+  padding-top: 12px;
+  padding-bottom: 8px;
+}
+
+.pm-trabalho:has(.pm-med--compacto) .pm-mensagem {
+  margin-bottom: 8px;
+  padding: 6px 12px;
+}

@@ -8,9 +8,9 @@ import { DadosFogo } from './ui/telas/DadosFogo';
 import { Furos } from './ui/telas/Furos';
 import { Inicio } from './ui/telas/Inicio';
 import { Mapa } from './ui/telas/Mapa';
+import { Medicao } from './ui/telas/Medicao';
 
-const TITULOS: Record<'medicao' | 'imprimir', [string, string]> = {
-  medicao: ['1-4', 'Medição'],
+const TITULOS: Record<'imprimir', [string, string]> = {
   imprimir: ['1-5', 'Imprimir'],
 };
 
@@ -32,7 +32,8 @@ function TelaAtual({ tela }: { tela: Tela }) {
   if (tela === 'dados') return <DadosFogo />;
   if (tela === 'furos') return <Furos />;
   if (tela === 'mapa') return <Mapa />;
-  return <EmConstrucao tela={tela} />;
+  if (tela === 'medicao') return <Medicao />;
+  return <EmConstrucao tela="imprimir" />;
 }
 
 function App() {
