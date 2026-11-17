@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { aguardarFontes } from './fontes.js';
 
 import { readFileSync } from 'node:fs';
 
@@ -42,6 +43,7 @@ async function abrirMapa(page: Page, texto = TEXTO, quantidade = 30, cotaObjetiv
   }, texto);
   await expect(page.locator('.pm-furos__linha')).toHaveCount(quantidade);
   await page.getByRole('button', { name: /Mapa/ }).first().click();
+  await aguardarFontes(page);
 }
 
 for (const [w, h] of JANELAS) {

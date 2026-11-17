@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { aguardarFontes } from './fontes.js';
 
 const fmt = (v: number) => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -45,6 +46,7 @@ for (const [w, h] of JANELAS) {
     await colar(page);
     await expect(page.getByRole('status')).toBeVisible(); // "21 furos importados." na tela
 
+    await aguardarFontes(page);
     const m = await page.evaluate(() => {
       const rol = document.querySelector('.pm-furos__rolagem') as HTMLElement;
       const tabela = document.querySelector('.pm-furos__tabela') as HTMLElement;
@@ -110,6 +112,7 @@ test('1093 x 600: resumo compacto e legenda sobrepõem a grade sem empurrá-la',
   await page.setViewportSize({ width: 1093, height: 600 });
   await abrirFuros(page);
   await colar(page);
+  await aguardarFontes(page);
   const antes = await page.locator('.pm-furos__rolagem').boundingBox();
   const resumo = page.getByRole('group', { name: /Resumo/ });
   await expect(resumo).toContainText('21 furos');
@@ -125,6 +128,7 @@ test('1093 x 600: resumo compacto e legenda sobrepõem a grade sem empurrá-la',
 test('1508 x 732: a legenda aberta (grade vazia) aparece sem rolar a coluna lateral', async ({ page }) => {
   await page.setViewportSize({ width: 1508, height: 732 });
   await abrirFuros(page);
+  await aguardarFontes(page);
   const m = await page.evaluate(() => {
     const lado = document.querySelector('.pm-furos__lado') as HTMLElement;
     const leg = document.querySelector('.pm-legenda') as HTMLElement;

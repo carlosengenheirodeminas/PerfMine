@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { aguardarFontes } from './fontes.js';
 
 interface FuroFixture {
   nome: string;
@@ -54,7 +55,7 @@ for (const [w, h] of JANELAS) {
     await page.getByLabel('Desmonte do furo 2', { exact: true }).fill('1,05');
     await page.keyboard.press('Enter');
 
-    await page.evaluate(() => document.fonts.ready.then(() => undefined)); // ch depende da fonte já carregada
+    await aguardarFontes(page); // ch e measureText dependem da fonte real
     const m = await page.evaluate(() => {
       const rol = document.querySelector('.pm-med__rolagem') as HTMLElement;
       const tabela = document.querySelector('.pm-med__tabela') as HTMLElement;
