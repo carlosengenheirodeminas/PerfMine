@@ -10,7 +10,7 @@ export const FUROS_POR_BLOCO = 41, BLOCOS_POR_PAGINA = 4;
 export const LARGURA = 210;
 export const ALTURA = 297;
 export const MARGEM = 8;
-const FOLGA_BLOCOS = 3;
+export const FOLGA_BLOCOS = 2;
 export const Y_TABELA = 55;
 export const ALTURA_LINHA = 5;
 const Y_RODAPE = 268;
@@ -18,8 +18,11 @@ const Y_RODAPE = 268;
 export const Y_ASSINATURA = Y_RODAPE + 14;
 
 /** Larguras (mm) das colunas de cada bloco e o recuo horizontal das células. */
-export const COLUNAS = { furo: 9.75, objetiva: 12, perf: 9.5, desmonte: 15 };
+export const COLUNAS = { furo: 9.75, objetiva: 11.05, perf: 13.1, desmonte: 13.1 };
 export const PAD_H = 1;
+/** Corpo da tabela 7 pt; títulos 6,5 pt para caberem sem corte. */
+export const FONTE_CORPO = 7;
+export const FONTE_TITULO = 6.5;
 
 /** Caixas Produção / Amortecimento do cabeçalho. */
 export const CAIXA_Y = 33;
@@ -185,14 +188,14 @@ export function gerarPdfMedicao(
         tableWidth: larguraBloco,
         theme: 'grid',
         styles: {
-          font: 'helvetica', fontSize: 7, textColor: 0, lineColor: 0, lineWidth: 0.15,
+          font: 'helvetica', fontSize: FONTE_CORPO, textColor: 0, lineColor: 0, lineWidth: 0.15,
           cellPadding: { top: 0.5, bottom: 0.5, left: PAD_H, right: PAD_H }, minCellHeight: ALTURA_LINHA,
           valign: 'middle', overflow: 'ellipsize',
         },
-        headStyles: { fillColor: 255, textColor: 0, fontStyle: 'bold', halign: 'center', overflow: 'linebreak' },
+        headStyles: { fontSize: FONTE_TITULO, fillColor: 255, textColor: 0, fontStyle: 'bold', halign: 'center', overflow: 'linebreak' },
         columnStyles: {
           0: { cellWidth: COLUNAS.furo, halign: 'center' },
-          1: { cellWidth: COLUNAS.objetiva, halign: 'right' },
+          1: { cellWidth: COLUNAS.objetiva, halign: 'center' },
           2: { cellWidth: COLUNAS.perf },
           3: { cellWidth: COLUNAS.desmonte },
         },

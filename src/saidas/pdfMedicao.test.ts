@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { jsPDF } from 'jspdf';
 import {
-  gerarPdfMedicao, FUROS_POR_BLOCO, BLOCOS_POR_PAGINA, COLUNAS, PAD_H, MARGEM, LARGURA,
+  gerarPdfMedicao, FUROS_POR_BLOCO, BLOCOS_POR_PAGINA, COLUNAS, PAD_H, MARGEM, LARGURA, FOLGA_BLOCOS, FONTE_CORPO, FONTE_TITULO,
   CAIXA_Y, CAIXA_H, CAIXA_COLUNAS_ITENS, baselineItemCaixa, Y_ASSINATURA,
 } from './pdfMedicao';
 import { calcularTotais, profundidadeObjetiva } from '../core/furos';
@@ -73,21 +73,34 @@ describe('gerarPdfMedicao', () => {
     const larg = (txt: string, estilo: 'bold' | 'normal') => {
       const d = new jsPDF({ unit: 'mm', format: 'a4' });
       d.setFont('helvetica', estilo);
-      d.setFontSize(7);
+      d.setFontSize(estilo === 'bold' ? FONTE_TITULO : FONTE_CORPO);
       return d.getTextWidth(txt);
     };
     const util = (w: number) => w - 2 * PAD_H;
 
     it('colunas somam a largura do bloco', () => {
-      const bloco = (LARGURA - 2 * MARGEM - 3 * 3) / 4;
-      expect(COLUNAS.furo + COLUNAS.objetiva + COLUNAS.perf + COLUNAS.desmonte).toBeCloseTo(bloco, 5);
+      const soma = COLUNAS.furo + COLUNAS.objetiva + COLUNAS.perf + COLUNAS.desmonte;
+      expect(4 * soma + 3 * FOLGA_BLOCOS + 2 * MARGEM).toBeLessThanOrEqual(LARGURA + 1e-9);
+      expect(MARGEM).toBeGreaterThanOrEqual(8);
+      expect(FONTE_TITULO).toBeGreaterThanOrEqual(6);
+    });
+    it('Perf. e Desmonte têm a mesma largura (>= 12 mm) e Furo não encolheu', () => {
+      expect(COLUNAS.perf).toBe(COLUNAS.desmonte);
+      expect(COLUNAS.perf).toBeGreaterThanOrEqual(12);
+      expect(COLUNAS.furo).toBeGreaterThanOrEqual(9.75);
+    });
+    it('Objetiva é centralizada (título e valores)', () => {
+      const doc = montar(furosGabarito);
+      type Cel = { cells: { styles: { halign: string } }[] };
+      const tab = (doc as unknown as { lastAutoTable: { body: Cel[]; head: Cel[] } }).lastAutoTable;
+      expect(tab.head[0].cells[1].styles.halign).toBe('center');
+      expect(tab.body[0].cells[1].styles.halign).toBe('center');
     });
     it('títulos do cabeçalho da tabela cabem inteiros na coluna', () => {
       expect(larg('Furo', 'bold')).toBeLessThanOrEqual(util(COLUNAS.furo));
       expect(larg('Objetiva', 'bold')).toBeLessThanOrEqual(util(COLUNAS.objetiva));
       expect(larg('Perf.', 'bold')).toBeLessThanOrEqual(util(COLUNAS.perf));
       expect(larg('Desmonte', 'bold')).toBeLessThanOrEqual(util(COLUNAS.desmonte));
-      expect(COLUNAS.desmonte).toBeGreaterThanOrEqual(13);
     });
     it('nomes e valores mais largos esperados cabem', () => {
       for (const n of ['RC123', 'RB12', 'A123', '1400']) expect(larg(n, 'normal')).toBeLessThanOrEqual(util(COLUNAS.furo));
