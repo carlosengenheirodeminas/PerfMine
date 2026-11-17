@@ -7,13 +7,34 @@ import type { Totais } from '../core/furos';
 
 export const FUROS_POR_BLOCO = 41, BLOCOS_POR_PAGINA = 4;
 
-const LARGURA = 210;
-const ALTURA = 297;
-const MARGEM = 8;
+export const LARGURA = 210;
+export const ALTURA = 297;
+export const MARGEM = 8;
 const FOLGA_BLOCOS = 3;
-const Y_TABELA = 54;
-const ALTURA_LINHA = 5;
+export const Y_TABELA = 55;
+export const ALTURA_LINHA = 5;
 const Y_RODAPE = 268;
+/** Linha de assinatura (y, em mm): a tabela precisa terminar acima dela. */
+export const Y_ASSINATURA = Y_RODAPE + 14;
+
+/** Larguras (mm) das colunas de cada bloco e o recuo horizontal das células. */
+export const COLUNAS = { furo: 9.75, objetiva: 12, perf: 9.5, desmonte: 15 };
+export const PAD_H = 1;
+
+/** Caixas Produção / Amortecimento do cabeçalho. */
+export const CAIXA_Y = 33;
+export const CAIXA_ITENS_POR_LINHA = 2;
+/** Maior número de itens numa caixa (Produção tem 5). */
+const CAIXA_MAX_ITENS = 5;
+const CAIXA_PRIMEIRA_LINHA = 8.5;
+const CAIXA_PASSO = 4.2;
+/** Altura calculada para conter todas as linhas, com folga embaixo. */
+export const CAIXA_H =
+  CAIXA_PRIMEIRA_LINHA + (Math.ceil(CAIXA_MAX_ITENS / CAIXA_ITENS_POR_LINHA) - 1) * CAIXA_PASSO + 2.5;
+export function baselineItemCaixa(i: number): number {
+  return CAIXA_Y + CAIXA_PRIMEIRA_LINHA + Math.floor(i / CAIXA_ITENS_POR_LINHA) * CAIXA_PASSO;
+}
+export const CAIXA_COLUNAS_ITENS = [5, 4];
 
 function numeroBR(v: number, casas: number): string {
   return v.toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas });
@@ -23,6 +44,15 @@ function numeroBR(v: number, casas: number): string {
 function dataBR(iso: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
   return m ? `${m[3]}/${m[2]}/${m[1]}` : iso;
+}
+
+/** Corta o texto com reticências ("...", seguro em WinAnsi) para caber em `max` mm (fonte atual). */
+export function ajustarTexto(doc: jsPDF, texto: string, max: number): string {
+  if (max <= 0) return '';
+  if (doc.getTextWidth(texto) <= max) return texto;
+  let t = texto;
+  while (t.length > 0 && doc.getTextWidth(`${t}...`) > max) t = t.slice(0, -1);
+  return t.length > 0 ? `${t.trimEnd()}...` : '';
 }
 
 /** Rótulo em negrito seguido do valor; sem valor, uma linha para escrever à mão. */
@@ -36,7 +66,7 @@ function campo(doc: jsPDF, x: number, y: number, largura: number, rotulo: string
     doc.line(xv, y + 0.6, x + largura - 2, y + 0.6);
   } else {
     doc.setFont('helvetica', 'normal');
-    doc.text(valor, xv, y, { maxWidth: x + largura - 2 - xv });
+    doc.text(ajustarTexto(doc, valor, x + largura - 2 - xv), xv, y);
   }
 }
 
@@ -73,8 +103,8 @@ function cabecalho(doc: jsPDF, projeto: Projeto, totais: Totais) {
   campo(doc, x(3), y, q, 'Total de furos perfurados');
 
   // Blocos Produção e Amortecimento
-  const yb = 33;
-  const hb = 15;
+  const yb = CAIXA_Y;
+  const hb = CAIXA_H;
   const lb = (larg - 4) / 2;
   const caixa = (xi: number, titulo: string, itens: [string, string][]) => {
     doc.setLineWidth(0.25);
@@ -85,7 +115,7 @@ function cabecalho(doc: jsPDF, projeto: Projeto, totais: Totais) {
     const col = lb / 2;
     itens.forEach(([r, v], i) => {
       const cx = xi + 2 + (i % 2) * col;
-      const cy = yb + 8.5 + Math.floor(i / 2) * 4.2;
+      const cy = baselineItemCaixa(i);
       campo(doc, cx, cy, col - 1, r, v);
     });
   };
@@ -156,15 +186,15 @@ export function gerarPdfMedicao(
         theme: 'grid',
         styles: {
           font: 'helvetica', fontSize: 7, textColor: 0, lineColor: 0, lineWidth: 0.15,
-          cellPadding: { top: 0.5, bottom: 0.5, left: 1, right: 1 }, minCellHeight: ALTURA_LINHA,
+          cellPadding: { top: 0.5, bottom: 0.5, left: PAD_H, right: PAD_H }, minCellHeight: ALTURA_LINHA,
           valign: 'middle', overflow: 'ellipsize',
         },
-        headStyles: { fillColor: 255, textColor: 0, fontStyle: 'bold', halign: 'center' },
+        headStyles: { fillColor: 255, textColor: 0, fontStyle: 'bold', halign: 'center', overflow: 'linebreak' },
         columnStyles: {
-          0: { cellWidth: 9, halign: 'center' },
-          1: { cellWidth: 11, halign: 'right' },
-          2: { cellWidth: 11 },
-          3: { cellWidth: 'auto' },
+          0: { cellWidth: COLUNAS.furo, halign: 'center' },
+          1: { cellWidth: COLUNAS.objetiva, halign: 'right' },
+          2: { cellWidth: COLUNAS.perf },
+          3: { cellWidth: COLUNAS.desmonte },
         },
       });
     }

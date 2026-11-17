@@ -1,6 +1,10 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest';
-import { gerarPdfMedicao, FUROS_POR_BLOCO, BLOCOS_POR_PAGINA } from './pdfMedicao';
+import { jsPDF } from 'jspdf';
+import {
+  gerarPdfMedicao, FUROS_POR_BLOCO, BLOCOS_POR_PAGINA, COLUNAS, PAD_H, MARGEM, LARGURA,
+  CAIXA_Y, CAIXA_H, CAIXA_COLUNAS_ITENS, baselineItemCaixa, Y_ASSINATURA,
+} from './pdfMedicao';
 import { calcularTotais, profundidadeObjetiva } from '../core/furos';
 import type { Furo, ParametrosFogo, Projeto } from '../core/tipos';
 import { fogoGabarito, furosGabarito } from '../ui/croqui/gabaritoParaTeste';
@@ -37,7 +41,7 @@ describe('gerarPdfMedicao', () => {
   });
   it('acentos saem corretos', () => {
     const s = montar(furosGabarito).output();
-    for (const t of ['Medição', 'Perfuração', 'Polígono', 'Espaçamento', 'Subfuração', 'Diâmetro']) expect(s).toContain(t);
+    for (const t of ['Objetiva', 'Regularização', 'Medição', 'Perfuração', 'Polígono', 'Espaçamento', 'Subfuração', 'Diâmetro']) expect(s).toContain(t);
   });
   it('toda página tem "Página X de Y"', () => {
     const doc = montar(gerarFogo(300, 4, 4.5));
@@ -63,5 +67,80 @@ describe('gerarPdfMedicao', () => {
   });
   it('é reproduzível', () => {
     expect(montar(furosGabarito).output()).toBe(montar(furosGabarito).output());
+  });
+
+  describe('diagramação', () => {
+    const larg = (txt: string, estilo: 'bold' | 'normal') => {
+      const d = new jsPDF({ unit: 'mm', format: 'a4' });
+      d.setFont('helvetica', estilo);
+      d.setFontSize(7);
+      return d.getTextWidth(txt);
+    };
+    const util = (w: number) => w - 2 * PAD_H;
+
+    it('colunas somam a largura do bloco', () => {
+      const bloco = (LARGURA - 2 * MARGEM - 3 * 3) / 4;
+      expect(COLUNAS.furo + COLUNAS.objetiva + COLUNAS.perf + COLUNAS.desmonte).toBeCloseTo(bloco, 5);
+    });
+    it('títulos do cabeçalho da tabela cabem inteiros na coluna', () => {
+      expect(larg('Furo', 'bold')).toBeLessThanOrEqual(util(COLUNAS.furo));
+      expect(larg('Objetiva', 'bold')).toBeLessThanOrEqual(util(COLUNAS.objetiva));
+      expect(larg('Perf.', 'bold')).toBeLessThanOrEqual(util(COLUNAS.perf));
+      expect(larg('Desmonte', 'bold')).toBeLessThanOrEqual(util(COLUNAS.desmonte));
+      expect(COLUNAS.desmonte).toBeGreaterThanOrEqual(13);
+    });
+    it('nomes e valores mais largos esperados cabem', () => {
+      for (const n of ['RC123', 'RB12', 'A123', '1400']) expect(larg(n, 'normal')).toBeLessThanOrEqual(util(COLUNAS.furo));
+      for (const v of ['25,5', '-12,5', '100,0']) expect(larg(v, 'normal')).toBeLessThanOrEqual(util(COLUNAS.objetiva));
+    });
+    it('todos os campos das caixas ficam dentro delas', () => {
+      for (const n of CAIXA_COLUNAS_ITENS) {
+        for (let i = 0; i < n; i++) {
+          const y = baselineItemCaixa(i);
+          expect(y).toBeGreaterThan(CAIXA_Y);
+          expect(y).toBeLessThanOrEqual(CAIXA_Y + CAIXA_H - 1);
+        }
+      }
+    });
+    it('41 linhas de um bloco cheio terminam acima das assinaturas', () => {
+      const doc = montar(gerarFogo(164, 4, 4.5));
+      expect(doc.getNumberOfPages()).toBe(1);
+      const fim = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY;
+      expect(fim).toBeLessThan(Y_ASSINATURA - 3);
+    });
+    it('a tabela começa abaixo das caixas', () => {
+      const doc = montar(gerarFogo(164, 4, 4.5));
+      const ini = (doc as unknown as { lastAutoTable: { settings: { startY: number } } }).lastAutoTable.settings.startY;
+      expect(ini).toBeGreaterThan(CAIXA_Y + CAIXA_H);
+    });
+    it('textos longos do cabeçalho não passam da célula', () => {
+      const fogo = {
+        ...fogoGabarito,
+        litologia: 'Itabirito friável com intercalações de hematita compacta',
+        operador: 'Operador com um nome extremamente comprido da Silva Sauro',
+        poligono: 'Polígono RF-07 setor norte da cava principal ampliada',
+      };
+      const furos = gerarFogo(50, 4, 4.5).map((f) => ({ ...f, cota: f.cota + 12000 }));
+      const saida = montar(furos, fogo).output();
+      const medidor = new jsPDF({ unit: 'mm', format: 'a4' });
+      const re = /BT\n\/F(\d) ([\d.]+) Tf\n[\d.]+ TL\n[\d.]+ g\n([\d.]+) ([\d.]+) Td\n\((.*?)\) Tj\nET/g;
+      const pt = 72 / 25.4;
+      const q = (LARGURA - 2 * MARGEM) / 4;
+      let campos = 0;
+      let cortados = 0;
+      for (const m of saida.matchAll(re)) {
+        const x = Number(m[3]) / pt;
+        const y = 297 - Number(m[4]) / pt;
+        if (y < 17 || y > 32) continue;
+        medidor.setFont('helvetica', m[1] === '2' ? 'bold' : 'normal');
+        medidor.setFontSize(Number(m[2]));
+        const celula = Math.floor((x - MARGEM + 0.01) / q);
+        expect(x + medidor.getTextWidth(m[5])).toBeLessThanOrEqual(MARGEM + (celula + 1) * q + 0.01);
+        campos++;
+        if (m[5].endsWith('...')) cortados++;
+      }
+      expect(campos).toBeGreaterThan(12);
+      expect(cortados).toBeGreaterThanOrEqual(2);
+    });
   });
 });
