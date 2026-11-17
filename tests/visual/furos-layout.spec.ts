@@ -17,9 +17,12 @@ const TEXTO = Array.from({ length: 21 }, (_, i) =>
 const JANELAS: [number, number][] = [
   [1024, 640],
   [1093, 600],
+  [1280, 700], // janela padrão do Tauri (compacta pela altura)
+  [1508, 700], // Tauri maximizado do Cadu (compacta pela altura)
   [1508, 732],
   [1885, 915],
 ];
+const COMPLETOS: [number, number][] = [[1280, 700], [1508, 700], [1508, 732], [1885, 915]];
 
 async function abrirFuros(page: Page) {
   await page.goto('/');
@@ -54,6 +57,14 @@ for (const [w, h] of JANELAS) {
       const trabalho = document.querySelector('.pm-trabalho') as HTMLElement;
       const canvas = document.createElement('canvas').getContext('2d')!;
       const linhas = [...document.querySelectorAll('.pm-furos__linha')] as HTMLElement[];
+      const larguraVar = (v: string) => {
+        const sonda = document.createElement('div');
+        sonda.style.cssText = `position:absolute;visibility:hidden;width:var(${v})`;
+        tabela.appendChild(sonda);
+        const w = sonda.getBoundingClientRect().width;
+        sonda.remove();
+        return w;
+      };
 
       // Para cada coluna, o texto MAIS LARGO entre todas as linhas contra a área de conteúdo da célula.
       const colunas: Record<string, { texto: string; largura: number; interna: number }> = {};
@@ -124,14 +135,24 @@ for (const [w, h] of JANELAS) {
         colunas,
         cortes,
         titulos,
+        furoTh: (document.querySelectorAll('.pm-furos__tabela thead th')[1] as HTMLElement).getBoundingClientRect().width,
+        tipoTh: (document.querySelectorAll('.pm-furos__tabela thead th')[5] as HTMLElement).getBoundingClientRect().width,
+        nortePx: (document.querySelectorAll('.pm-furos__tabela thead th')[2] as HTMLElement).getBoundingClientRect().width,
+        lestePx: (document.querySelectorAll('.pm-furos__tabela thead th')[3] as HTMLElement).getBoundingClientRect().width,
+        // largura calculada pelas variáveis CSS (o <col> devolve a largura usada, não a declarada)
+        furoCol: larguraVar('--l-nome'),
+        tipoCol: larguraVar('--l-tipo'),
       };
     });
 
     console.log(`${w}x${h}`, JSON.stringify({ ...m, titulos: m.titulos.slice(-3).join(' | '), colunas: Object.fromEntries(Object.entries(m.colunas).map(([k, c]) => [k, `${c.texto} ${c.largura.toFixed(1)}/${c.interna.toFixed(1)}`])) }));
     expect(m.fundo, 'fundo da grade dentro da janela').toBeLessThanOrEqual(m.altura);
     expect(m.trabalhoRolaV, 'área de trabalho não rola na vertical').toBe(false);
-    if (w >= 1508) {
-      // telas do dono: títulos completos, sem corte
+    // Furo e Tipo não crescem com a sobra de largura (ela vai para Norte e Leste)
+    expect(m.furoTh, 'largura de Furo').toBeLessThanOrEqual(m.furoCol + 2);
+    expect(m.tipoTh, 'largura de Tipo').toBeLessThanOrEqual(m.tipoCol + 2);
+    if (COMPLETOS.some(([cw, ch]) => cw === w && ch === h)) {
+      // telas do dono (inclusive com altura compacta): títulos completos
       expect(m.titulos.slice(-3), 'títulos completos das colunas novas').toEqual(['Altura vertical (m)', 'Inclinação', 'Comprimento (m)']);
     }
     expect(m.cortes, 'células com texto cortado (texto mais largo de cada coluna)').toEqual([]);

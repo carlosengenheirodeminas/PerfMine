@@ -2,6 +2,7 @@
   flex: 1;
   min-height: 0;
   overflow: auto;
+  container: grade / inline-size; /* os títulos dependem da largura da grade, não do modo compacto */
 }
 
 .pm-furos__rolagem:focus-visible {
@@ -12,9 +13,11 @@
 /* Larguras explícitas em ch: cada coluna comporta o maior valor típico, com folga.
    (a caixa de digitação não conta no cálculo automático, por isso o layout é fixo)
    ch = largura do dígito "0"; vírgula e ponto são mais estreitos, o que dá folga extra.
-   --folga = padding da célula (12) + borda da caixa (4) + padding da caixa (8). */
+   --folga = padding da célula (8) + borda da caixa (4) + padding da caixa (8).
+   Norte e Leste não têm largura declarada: dividem a sobra. Furo, Tipo e as demais ficam fixas.
+   O min-width (soma das variáveis) garante que Norte e Leste nunca fiquem menores que o mínimo. */
 .pm-furos__tabela {
-  --folga: 20px; /* padding da célula (8) + borda da caixa (4) + padding da caixa (8) */
+  --folga: 20px;
   --l-n: calc(3ch + 10px);
   --l-nome: calc(5ch + var(--folga)); /* RC123, F-01 */
   --l-norte: calc(9ch + var(--folga) + 6px); /* 8.273.100,50 */
@@ -35,8 +38,6 @@
 
 .pm-furos__col-n { width: var(--l-n); }
 .pm-furos__col-nome { width: var(--l-nome); }
-.pm-furos__col-norte { width: var(--l-norte); }
-.pm-furos__col-leste { width: var(--l-leste); }
 .pm-furos__col-cota { width: var(--l-cota); }
 .pm-furos__col-tipo { width: var(--l-tipo); }
 .pm-furos__col-alt { width: var(--l-alt); }
@@ -174,23 +175,28 @@
   color: var(--cor-texto-2);
 }
 
-/* Títulos: na janela pequena vale a versão curta (uma linha, sem comer uma linha de furos). */
+/* Títulos completos por padrão; versão curta (uma linha) só quando a grade for mais estreita que N.
+   N = 821px: o min-width da tabela com títulos completos, medido no Chromium com as fontes já
+   carregadas (Playwright, getComputedStyle da tabela, 1024 x 640: 820,36 px), arredondado para cima.
+   Abaixo de N os títulos completos não caberiam sem rolagem horizontal; então Altura, Inclinação e
+   Comprimento passam para os títulos curtos e colunas estreitas. */
 .pm-furos__th-curto {
   display: none;
   white-space: nowrap;
 }
 
-.pm-furos--compacto .pm-furos__th-longo {
-  display: none;
-}
+@container grade (width < 821px) {
+  .pm-furos__th-longo {
+    display: none;
+  }
 
-.pm-furos--compacto .pm-furos__th-curto {
-  display: inline;
-}
+  .pm-furos__th-curto {
+    display: inline;
+  }
 
-/* Janela pequena: colunas calculadas para os títulos curtos. */
-.pm-furos--compacto .pm-furos__tabela {
-  --l-alt: calc(5ch + 10px);
-  --l-incl: calc(4ch + 10px);
-  --l-prof: calc(5ch + 6px);
+  .pm-furos__tabela {
+    --l-alt: calc(5ch + 10px);
+    --l-incl: calc(4ch + 10px);
+    --l-prof: calc(5ch + 6px);
+  }
 }
