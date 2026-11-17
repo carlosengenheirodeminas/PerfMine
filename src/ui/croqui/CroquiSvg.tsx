@@ -47,6 +47,9 @@ const FONTE_IMPRESSAO = 'Helvetica, Arial, sans-serif';
 const PRETO = '#000000';
 const BRANCO = '#ffffff';
 
+/** Teto de linhas da grade por eixo, para nenhuma entrada gerar milhares de elementos. */
+const MAX_LINHAS_GRADE = 40;
+
 const arred = (n: number) => parseFloat(n.toPrecision(7)); // só enxuga o texto do SVG; não é arredondamento de engenharia
 
 /** Múltiplos de `passo` dentro de [a, b]. */
@@ -81,8 +84,12 @@ export function CroquiSvg(p: CroquiProps) {
   // ---- grade UTM ----
   let grade: ReactNode = null;
   if (p.grade && quadro.origem) {
-    const ext = extensaoFuros(furos);
-    const passo = passoGrade(Math.max(ext.largura, ext.altura, 1));
+    // Mesma extensão que define a escala (furos + polígono): se o polígono estiver longe dos furos, a folha sai em
+    // escala pequena e o passo precisa acompanhar. O teto garante poucas linhas, seja qual for a entrada.
+    const ext = extensaoFuros([...furos.filter(furoValido), ...poligono.filter(furoValido)]);
+    const janelaM = (Math.max(areaMm.largura, areaMm.altura) * escala) / 1000;
+    let passo = passoGrade(Math.max(ext.largura, ext.altura, 1));
+    if (janelaM / passo > MAX_LINHAS_GRADE) passo = passoGrade(janelaM);
     const noroeste = quadro.deSvg({ x: 0, y: 0 });
     const sudeste = quadro.deSvg({ x: areaMm.largura, y: areaMm.altura });
     const lestes = multiplos(noroeste.leste, sudeste.leste, passo);

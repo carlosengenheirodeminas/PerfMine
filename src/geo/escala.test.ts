@@ -34,4 +34,15 @@ describe('escolherLayout', () => {
 describe('passoGrade', () => {
   it('45 m -> 10', () => expect(passoGrade(45)).toBe(10));
   it('300 m -> 50', () => expect(passoGrade(300)).toBe(50));
+  it('800 m -> 100', () => expect(passoGrade(800)).toBe(100));
+  it('2 000 m -> 250 (200 daria 10 linhas; 250 dá 8)', () => expect(passoGrade(2000)).toBe(250));
+  it('8 273 000 m -> 2 000 000 (1 000 000 daria mais de 8 linhas)', () => expect(passoGrade(8273000)).toBe(2000000));
+  it('nunca passa de 8 linhas, qualquer que seja a extensão', () => {
+    for (const ext of [1, 45, 801, 3333, 99999, 1e6, 8273000, 1e9]) {
+      expect(ext / passoGrade(ext)).toBeLessThanOrEqual(8);
+    }
+  });
+  it('extensão inválida -> passo padrão 5', () => {
+    for (const ext of [0, -10, NaN, Infinity]) expect(passoGrade(ext)).toBe(5);
+  });
 });

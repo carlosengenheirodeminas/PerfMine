@@ -23,8 +23,19 @@ export function escolherLayout(extensaoM: { largura: number; altura: number }, f
   return paisagem.escala < retrato.escala ? paisagem : retrato;
 }
 
-const PASSOS = [5, 10, 20, 25, 50, 100];
+const MANTISSAS = [1, 2, 2.5, 5];
 
+/**
+ * Passo da grade UTM (m): o menor da sequência 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000... (1-2-2,5-5 × 10^k)
+ * que deixa a extensão com no máximo 8 linhas. Vale para qualquer extensão; inválida (≤ 0, NaN, infinita) -> 5.
+ */
 export function passoGrade(extensaoM: number): number {
-  return PASSOS.find((p) => extensaoM / p <= 8) ?? 100;
+  if (!Number.isFinite(extensaoM) || extensaoM <= 0) return 5;
+  for (let k = 0; k < 20; k++) {
+    for (const m of MANTISSAS) {
+      const p = m * 10 ** k;
+      if (p >= 5 && extensaoM / p <= 8) return p;
+    }
+  }
+  return 5 * 10 ** 19;
 }

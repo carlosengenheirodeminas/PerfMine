@@ -48,6 +48,12 @@ describe('Mapa', () => {
     expect(useEstado.getState().projeto.poligonoFogo.automatico).toBe(true);
   });
 
+  it('polígono manual muito distante dos furos não gera milhares de elementos SVG (grade UTM limitada)', () => {
+    useEstado.getState().definirPoligono([{ norte: 1, leste: 1 }], false);
+    const { container } = render(<Mapa />);
+    expect(container.querySelectorAll('svg *').length).toBeLessThan(1000);
+  });
+
   it('desligar Rótulos esconde os textos dos furos', async () => {
     const user = userEvent.setup();
     const { container } = render(<Mapa />);
