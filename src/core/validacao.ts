@@ -6,10 +6,15 @@ export type CodigoProblema =
   | 'profundidade_nao_positiva' | 'nome_fora_padrao' | 'furo_isolado'
   | 'inclinacao_alta' | 'inclinacao_invalida';
 
+/** Bloco de parâmetros que tem inclinação própria. */
+export type BlocoInclinacao = 'producao' | 'regularizacao' | 'amortecimento';
+
 export interface Problema {
   nivel: 'erro' | 'aviso';
   codigo: CodigoProblema;
   linha: number; // 1-based; 0 = parâmetro do fogo (sem linha na grade)
+  /** Problema de parâmetro: bloco a que se refere (para a tela achar o campo sem ler a mensagem). */
+  bloco?: BlocoInclinacao;
   furo?: string;
   mensagem: string;
 }
@@ -111,26 +116,26 @@ const INCLINACAO_MAXIMA = 45;
 
 /** Problemas dos parâmetros do fogo (linha 0, sem furo): por ora, a inclinação de cada bloco. */
 export function validarParametros(fogo: ParametrosFogo): Problema[] {
-  const blocos: [string, number][] = [
-    ['Produção', fogo.producao.inclinacao],
-    ['Amortecimento', fogo.amortecimento.inclinacao],
-    ['Regularização', fogo.regularizacao.inclinacao],
+  const blocos: [BlocoInclinacao, string, number][] = [
+    ['producao', 'Produção', fogo.producao.inclinacao],
+    ['amortecimento', 'Amortecimento', fogo.amortecimento.inclinacao],
+    ['regularizacao', 'Regularização', fogo.regularizacao.inclinacao],
   ];
   const problemas: Problema[] = [];
-  for (const [bloco, v] of blocos) {
+  for (const [chave, bloco, v] of blocos) {
     if (!Number.isFinite(v)) {
       problemas.push({
-        nivel: 'erro', codigo: 'inclinacao_invalida', linha: 0,
+        nivel: 'erro', codigo: 'inclinacao_invalida', linha: 0, bloco: chave,
         mensagem: `Inclinação do bloco ${bloco} não é número válido. Digite um valor de 0 a ${INCLINACAO_MAXIMA}°, com vírgula decimal.`,
       });
     } else if (v < 0 || v >= INCLINACAO_MAXIMA) {
       problemas.push({
-        nivel: 'erro', codigo: 'inclinacao_invalida', linha: 0,
+        nivel: 'erro', codigo: 'inclinacao_invalida', linha: 0, bloco: chave,
         mensagem: `Inclinação do bloco ${bloco} (${fmt(v)}°) deve ser menor que ${INCLINACAO_MAXIMA}°.`,
       });
     } else if (v > INCLINACAO_AVISO) {
       problemas.push({
-        nivel: 'aviso', codigo: 'inclinacao_alta', linha: 0,
+        nivel: 'aviso', codigo: 'inclinacao_alta', linha: 0, bloco: chave,
         mensagem: `Inclinação do bloco ${bloco} (${fmt(v)}°) acima de ${INCLINACAO_AVISO}°. Confira se o valor está correto.`,
       });
     }

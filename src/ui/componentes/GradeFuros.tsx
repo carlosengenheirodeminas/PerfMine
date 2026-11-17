@@ -6,6 +6,7 @@ import { lerNumeroBR } from '../../saidas/importacao';
 import { apagarFuro, atualizarCelula } from '../acoesFuros';
 import type { ColunaFuro } from '../acoesFuros';
 import { useCalculos, useEstado } from '../estado';
+import { formatarInclinacao } from '../formatos';
 import { SimboloTipo } from './SimboloTipo';
 import './GradeFuros.css';
 
@@ -15,8 +16,6 @@ const fmt = (n: number, min: number, max = min) =>
   Number.isFinite(n) ? n.toLocaleString('pt-BR', { minimumFractionDigits: min, maximumFractionDigits: max }) : '';
 /** Medida calculada: uma casa, ou "—" quando não existe (inclinação inválida). */
 const fmtMedida = (n: number) => (Number.isFinite(n) ? fmt(n, 1) : '—');
-/** Inclinação: "15°" se inteira, "12,5°" se não; "—" quando inválida. */
-const fmtInclinacao = (n: number) => (Number.isFinite(n) ? `${fmt(n, 0, 1)}°` : '—');
 /** Texto de edição: vírgula decimal, sem separador de milhar. */
 const fmtEdicao = (n: number) =>
   Number.isFinite(n) ? n.toLocaleString('pt-BR', { useGrouping: false, maximumFractionDigits: 6 }) : '';
@@ -122,7 +121,7 @@ const Linha = memo(function Linha({ furo, linha, tipo, altura, inclinacao, compr
         </span>
       </td>
       <td className="pm-furos__alt">{fmtMedida(altura)}</td>
-      <td className="pm-furos__incl">{fmtInclinacao(inclinacao)}</td>
+      <td className="pm-furos__incl">{formatarInclinacao(inclinacao)}</td>
       <td className="pm-furos__prof">{fmtMedida(comprimento)}</td>
       <td className="pm-furos__apagar">
         <button
@@ -199,7 +198,7 @@ export function GradeFuros() {
               <span className="pm-furos__th-longo">Altura vertical</span>
               <span className="pm-furos__th-curto">Altura</span>
             </th>
-            <th scope="col" title="Inclinação em relação à vertical (°)">
+            <th scope="col" aria-label="Inclinação (°)" title="Inclinação em relação à vertical (°)">
               Incl.
             </th>
             <th scope="col" aria-label="Comprimento (m)">

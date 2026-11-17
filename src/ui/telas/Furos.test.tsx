@@ -284,7 +284,7 @@ describe('Furos: inclinação', () => {
     comInclinacoes(15, 10, 0);
     render(<Furos />);
     const cab = within(screen.getAllByRole('row')[0]);
-    for (const nome of ['Altura vertical (m)', 'Incl.', 'Comprimento (m)']) {
+    for (const nome of ['Altura vertical (m)', 'Inclinação (°)', 'Comprimento (m)']) {
       expect(cab.getByRole('columnheader', { name: nome })).toBeTruthy();
     }
     expect(cab.queryByRole('columnheader', { name: /Prof\. objetiva/ })).toBeNull();

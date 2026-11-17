@@ -7,7 +7,7 @@ import type { Totais } from '../core/furos';
 import { novoProjeto } from '../core/projeto';
 import type { Furo, ParametrosFogo, PontoUTM, Projeto, TipoFuro } from '../core/tipos';
 import { validarFuros, validarParametros } from '../core/validacao';
-import type { Problema } from '../core/validacao';
+import type { BlocoInclinacao, Problema } from '../core/validacao';
 import { folgaPadrao, poligonoAutomatico } from '../geo/poligono';
 
 import { temaInicial } from './tema/tema';
@@ -35,6 +35,9 @@ export interface EstadoApp {
   definirPoligono(v: PontoUTM[], automatico: boolean): void;
   definirImagem(i: Projeto['imagem']): void;
   irPara(t: Tela): void;
+  /** Campo de inclinação que Dados do fogo deve focar ao abrir (vindo de um problema na tela Furos). */
+  focoInclinacao: BlocoInclinacao | null;
+  pedirFocoInclinacao(b: BlocoInclinacao | null): void;
   alternarMudo(): void;
   alternarTema(): void;
 }
@@ -73,6 +76,8 @@ export const useEstado = create<EstadoApp>((set) => ({
     set((s) => ({ projeto: { ...s.projeto, poligonoFogo: { automatico, vertices } }, alterado: true })),
   definirImagem: (imagem) => set((s) => ({ projeto: { ...s.projeto, imagem }, alterado: true })),
   irPara: (tela) => set({ tela }),
+  focoInclinacao: null,
+  pedirFocoInclinacao: (b) => set({ focoInclinacao: b }),
   alternarMudo: () => set((s) => ({ mudo: !s.mudo })),
   alternarTema: () => set((s) => ({ tema: s.tema === 'escuro' ? 'claro' : 'escuro' })),
 }));

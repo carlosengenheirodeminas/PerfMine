@@ -136,6 +136,13 @@ describe('validarParametros (inclinação)', () => {
     expect(p[2].mensagem).toContain('Regularização');
   });
 
+  it('cada problema de inclinação traz o bloco (chave), independente do texto da mensagem', () => {
+    const p = validarParametros(com(35, 50, -2));
+    expect(p.map((x) => x.bloco)).toEqual(['producao', 'amortecimento', 'regularizacao']);
+    expect(validarParametros(com(0, NaN))[0].bloco).toBe('amortecimento');
+    expect(validarParametros(com(0, 0, 60))[0].bloco).toBe('regularizacao');
+  });
+
   it('inclinação inválida não gera profundidade_nao_positiva por furo', () => {
     const p = validarFuros(gabaritoFuros, com(60));
     expect(p.some((x) => x.codigo === 'profundidade_nao_positiva')).toBe(false);

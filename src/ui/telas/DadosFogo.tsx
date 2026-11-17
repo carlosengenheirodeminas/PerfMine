@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { Epsg, ParametrosFogo } from '../../core/tipos';
+import type { BlocoInclinacao } from '../../core/validacao';
 import { lerPreferencias } from '../../plataforma/arquivos';
 import { lerNumeroBR } from '../../saidas/importacao';
 import { Campo } from '../componentes/Campo';
@@ -10,32 +11,8 @@ import './DadosFogo.css';
 const MSG_NUMERO = 'Digite um número, por exemplo 302 ou 302,5.';
 const AJUDA_INCLINACAO = 'Ângulo do furo em relação à vertical. 0° = furo vertical.';
 
-export type BlocoInclinacao = 'producao' | 'regularizacao' | 'amortecimento';
-
-/** Nome do bloco como as mensagens da validação o citam. */
-const NOME_BLOCO: Record<BlocoInclinacao, string> = {
-  producao: 'Produção',
-  regularizacao: 'Regularização',
-  amortecimento: 'Amortecimento',
-};
-
 /** Id estável do campo de inclinação de cada bloco (para focar a partir de outras telas). */
 export const idInclinacao = (bloco: BlocoInclinacao) => `pm-dados-incl-${bloco}`;
-
-/** Bloco a que um problema de parâmetro (linha 0) se refere, lido da mensagem da validação. */
-export function blocoDoProblema(mensagem: string): BlocoInclinacao | null {
-  for (const bloco of Object.keys(NOME_BLOCO) as BlocoInclinacao[]) {
-    if (mensagem.includes(`bloco ${NOME_BLOCO[bloco]}`)) return bloco;
-  }
-  return null;
-}
-
-let focoPendente: BlocoInclinacao | null = null;
-
-/** Pede que Dados do fogo, ao abrir, leve o foco ao campo de inclinação do bloco. */
-export function pedirFocoInclinacao(bloco: BlocoInclinacao) {
-  focoPendente = bloco;
-}
 
 /** Só apresentação: vírgula decimal, sem separador de milhar para não atrapalhar a digitação. */
 function formatar(valor: number): string {
@@ -99,7 +76,7 @@ function CampoNumero({ rotulo, unidade, valor, aoMudar, id, title, className, no
 /** Inclinação de um bloco: o aviso ou erro da validação aparece junto do campo. */
 function CampoInclinacao({ bloco, valor, aoMudar }: { bloco: BlocoInclinacao; valor: number; aoMudar: (v: number) => void }) {
   const { problemas } = useCalculos();
-  const p = problemas.find((x) => x.linha === 0 && blocoDoProblema(x.mensagem) === bloco);
+  const p = problemas.find((x) => x.linha === 0 && x.bloco === bloco);
   return (
     <CampoNumero
       id={idInclinacao(bloco)}
@@ -128,9 +105,10 @@ export function DadosFogo() {
 
   // Vindo de um problema na tela Furos: leva o foco ao campo de inclinação pedido.
   useEffect(() => {
-    if (!focoPendente) return;
-    const campo = document.getElementById(idInclinacao(focoPendente));
-    focoPendente = null;
+    const pedido = useEstado.getState().focoInclinacao;
+    if (!pedido) return;
+    const campo = document.getElementById(idInclinacao(pedido));
+    useEstado.getState().pedirFocoInclinacao(null);
     campo?.scrollIntoView?.({ block: 'center' });
     campo?.focus();
   }, []);

@@ -9,7 +9,6 @@ import { PainelTotais, textoFuros } from '../componentes/PainelTotais';
 import { ID_SOBREPOSTO, ResumoFuros, idGatilho } from '../componentes/ResumoFuros';
 import type { Sobreposto } from '../componentes/ResumoFuros';
 import { useCalculos, useEstado } from '../estado';
-import { blocoDoProblema, pedirFocoInclinacao } from './DadosFogo';
 import { useCompacto } from '../useCompacto';
 import './DadosFogo.css';
 import './Furos.css';
@@ -27,9 +26,9 @@ function irParaProblema(p: Problema) {
     irParaLinha(p.linha);
     return;
   }
-  const bloco = blocoDoProblema(p.mensagem);
-  if (bloco) pedirFocoInclinacao(bloco);
-  useEstado.getState().irPara('dados');
+  const estado = useEstado.getState();
+  if (p.bloco) estado.pedirFocoInclinacao(p.bloco);
+  estado.irPara('dados');
 }
 
 function PainelProblemas() {
