@@ -38,6 +38,8 @@
   --faixa-cotas-texto: #ffffff;
   --faixa-producao: var(--ceu);
   --faixa-producao-texto: var(--contorno);
+  --faixa-regularizacao: var(--rocha-clara);
+  --faixa-regularizacao-texto: var(--contorno);
   --faixa-amortecimento: var(--pepita);
   --faixa-amortecimento-texto: var(--contorno);
   --faixa-conferencia: var(--rocha-clara);

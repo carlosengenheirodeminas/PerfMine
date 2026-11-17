@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -22,6 +22,7 @@ describe('DadosFogo', () => {
       ['Identificação', 'identificacao'],
       ['Cotas e malha', 'cotas'],
       ['Produção', 'producao'],
+      ['Regularização (RC e RB)', 'regularizacao'],
       ['Amortecimento', 'amortecimento'],
       ['Conferência', 'conferencia'],
     ];
@@ -58,6 +59,89 @@ describe('DadosFogo', () => {
     await user.type(campo, 'abc');
     expect(screen.getByText('Digite um número, por exemplo 302 ou 302,5.')).toBeTruthy();
     expect(useEstado.getState().projeto.fogo.cotaObjetiva).toBe(302);
+  });
+
+  it('Produção, Regularização (RC e RB) e Amortecimento têm o campo Inclinação (°) com 0 por padrão', () => {
+    render(<DadosFogo />);
+    for (const painel of ['Produção', 'Regularização (RC e RB)', 'Amortecimento']) {
+      const campo = within(screen.getByRole('region', { name: painel })).getByLabelText('Inclinação (°)') as HTMLInputElement;
+      expect(campo.value).toBe('0');
+    }
+    expect(screen.getByRole('region', { name: 'Regularização (RC e RB)' }).classList.contains('pm-painel--regularizacao')).toBe(true);
+  });
+
+  it('o campo de inclinação explica o ângulo em um texto de ajuda', () => {
+    render(<DadosFogo />);
+    const campo = within(screen.getByRole('region', { name: 'Produção' })).getByLabelText('Inclinação (°)');
+    expect(campo.getAttribute('title')).toBe('Ângulo do furo em relação à vertical. 0° = furo vertical.');
+  });
+
+  it('digitar 12,5 na inclinação da Produção grava 12.5; o dos outros blocos não muda', async () => {
+    const user = userEvent.setup();
+    render(<DadosFogo />);
+    const campo = within(screen.getByRole('region', { name: 'Produção' })).getByLabelText('Inclinação (°)');
+    await user.clear(campo);
+    await user.type(campo, '12,5');
+    const fogo = useEstado.getState().projeto.fogo;
+    expect(fogo.producao.inclinacao).toBe(12.5);
+    expect(fogo.amortecimento.inclinacao).toBe(0);
+    expect(fogo.regularizacao.inclinacao).toBe(0);
+  });
+
+  it('inclinação da Regularização e do Amortecimento gravam no bloco certo', async () => {
+    const user = userEvent.setup();
+    render(<DadosFogo />);
+    const reg = within(screen.getByRole('region', { name: 'Regularização (RC e RB)' })).getByLabelText('Inclinação (°)');
+    const amo = within(screen.getByRole('region', { name: 'Amortecimento' })).getByLabelText('Inclinação (°)');
+    await user.clear(reg);
+    await user.type(reg, '5');
+    await user.clear(amo);
+    await user.type(amo, '10');
+    const fogo = useEstado.getState().projeto.fogo;
+    expect(fogo.regularizacao.inclinacao).toBe(5);
+    expect(fogo.amortecimento.inclinacao).toBe(10);
+  });
+
+  it('inclinação "abc" mostra erro no campo e mantém o valor anterior no estado', async () => {
+    const user = userEvent.setup();
+    render(<DadosFogo />);
+    const painel = screen.getByRole('region', { name: 'Produção' });
+    const campo = within(painel).getByLabelText('Inclinação (°)');
+    await user.clear(campo);
+    await user.type(campo, '15');
+    await user.type(campo, 'abc');
+    expect(within(painel).getByText('Digite um número, por exemplo 302 ou 302,5.')).toBeTruthy();
+    expect(useEstado.getState().projeto.fogo.producao.inclinacao).toBe(15);
+    await user.clear(campo);
+    expect(useEstado.getState().projeto.fogo.producao.inclinacao).toBe(15);
+    expect(within(painel).getByText('Digite um número, por exemplo 302 ou 302,5.')).toBeTruthy();
+  });
+
+  it('inclinação 35 mostra aviso visível perto do campo, escrito como Aviso', async () => {
+    const user = userEvent.setup();
+    render(<DadosFogo />);
+    const painel = screen.getByRole('region', { name: 'Produção' });
+    const campo = within(painel).getByLabelText('Inclinação (°)');
+    await user.clear(campo);
+    await user.type(campo, '35');
+    const nota = within(painel).getByText(/acima de 30°/);
+    expect(nota.textContent).toMatch(/^Aviso: /);
+    expect(nota.className).toMatch(/--aviso/);
+    expect(campo.getAttribute('aria-describedby')).toBe(nota.id);
+    // os outros blocos não mostram nada
+    expect(within(screen.getByRole('region', { name: 'Amortecimento' })).queryByText(/acima de 30°/)).toBeNull();
+  });
+
+  it('inclinação 50 mostra erro escrito como Erro perto do campo', async () => {
+    const user = userEvent.setup();
+    render(<DadosFogo />);
+    const painel = screen.getByRole('region', { name: 'Regularização (RC e RB)' });
+    const campo = within(painel).getByLabelText('Inclinação (°)');
+    await user.clear(campo);
+    await user.type(campo, '50');
+    const nota = within(painel).getByText(/deve ser menor que 45°/);
+    expect(nota.textContent).toMatch(/^Erro: /);
+    expect(nota.className).toMatch(/--erro/);
   });
 
   it('o fuso mostra 20S, 21S e 22S com 21S padrão', () => {

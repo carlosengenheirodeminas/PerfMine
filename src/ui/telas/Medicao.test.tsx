@@ -283,3 +283,38 @@ describe('Medicao', () => {
     expect(screen.getByText(/fase 1-2/)).toBeTruthy();
   });
 });
+
+describe('Medicao: inclinação', () => {
+  function comProducao(inclinacao: number, furos: Furo[] = furosGabarito) {
+    carregar(furos);
+    const p = useEstado.getState().projeto;
+    useEstado.setState({
+      projeto: { ...p, fogo: { ...p.fogo, producao: { ...p.fogo.producao, inclinacao } } },
+    });
+  }
+
+  it('a coluna Objetiva mostra o comprimento: 11,2 no furo 1 com produção a 15°', () => {
+    comProducao(15);
+    render(<Medicao />);
+    expect(within(linhas()[0]).getByText('11,2')).toBeTruthy();
+    expect(within(linhas()[0]).queryByText('10,9')).toBeNull();
+  });
+
+  it('inclinação inválida: Objetiva mostra —, Perf. medido vira "Não medido" e sem desvios', async () => {
+    const user = userEvent.setup();
+    comProducao(NaN, furosGabarito.slice(0, 1));
+    render(<Medicao />);
+    await user.type(perf('1'), '10,5{Enter}');
+    const linha = linhas()[0];
+    expect(within(linha).getAllByText('—').length).toBeGreaterThanOrEqual(4); // Objetiva e os três desvios
+    expect(statusDa(linha)).toBe('Status: Não medido');
+  });
+
+  it('inclinação inválida: Perf. 0 continua "Não perfurado"', async () => {
+    const user = userEvent.setup();
+    comProducao(NaN, furosGabarito.slice(0, 1));
+    render(<Medicao />);
+    await user.type(perf('1'), '0{Enter}');
+    expect(statusDa(linhas()[0])).toBe('Status: Não perfurado');
+  });
+});

@@ -21,13 +21,15 @@
   --l-leste: calc(9ch + var(--folga)); /* 834.000,00 */
   --l-cota: calc(7ch + var(--folga)); /* 1.234,56 */
   --l-tipo: calc(10ch + 40px); /* símbolo + Amortecimento */
-  --l-prof: calc(6ch + var(--folga)); /* 25,5 */
+  --l-alt: calc(5ch + 14px); /* 25,5; o título "Altura vertical" quebra em duas linhas */
+  --l-incl: calc(5ch + 14px); /* 12,5° */
+  --l-prof: calc(8ch + 20px); /* o título "Comprimento" não quebra */
   --l-apagar: 36px;
   table-layout: fixed;
   border-collapse: collapse;
   width: 100%;
   /* a soma vem das mesmas variáveis das colunas: não há número duplicado */
-  min-width: calc(var(--l-n) + var(--l-nome) + var(--l-norte) + var(--l-leste) + var(--l-cota) + var(--l-tipo) + var(--l-prof) + var(--l-apagar));
+  min-width: calc(var(--l-n) + var(--l-nome) + var(--l-norte) + var(--l-leste) + var(--l-cota) + var(--l-tipo) + var(--l-alt) + var(--l-incl) + var(--l-prof) + var(--l-apagar));
   font-variant-numeric: tabular-nums;
 }
 
@@ -37,6 +39,8 @@
 .pm-furos__col-leste { width: var(--l-leste); }
 .pm-furos__col-cota { width: var(--l-cota); }
 .pm-furos__col-tipo { width: var(--l-tipo); }
+.pm-furos__col-alt { width: var(--l-alt); }
+.pm-furos__col-incl { width: var(--l-incl); }
 .pm-furos__col-prof { width: var(--l-prof); }
 .pm-furos__col-apagar { width: var(--l-apagar); }
 
@@ -168,4 +172,35 @@
   padding: 40px 24px;
   text-align: center;
   color: var(--cor-texto-2);
+}
+
+/* Títulos: na janela pequena vale a versão curta (uma linha, sem comer uma linha de furos). */
+.pm-furos__th-curto {
+  display: none;
+  white-space: nowrap;
+}
+
+.pm-furos--compacto .pm-furos__th-longo {
+  display: none;
+}
+
+.pm-furos--compacto .pm-furos__th-curto {
+  display: inline;
+}
+
+/* Janela pequena: células mais justas e colunas calculadas para o conteúdo. */
+.pm-furos--compacto .pm-furos__tabela {
+  --folga: 20px;
+  --l-n: calc(3ch + 10px);
+  --l-tipo: calc(10ch + 32px);
+  --l-alt: calc(5ch + 10px);
+  --l-incl: calc(4ch + 10px);
+  --l-prof: calc(5ch + 6px);
+  --l-apagar: 30px;
+}
+
+.pm-furos--compacto .pm-furos__tabela th,
+.pm-furos--compacto .pm-furos__tabela td {
+  padding-left: 4px;
+  padding-right: 4px;
 }

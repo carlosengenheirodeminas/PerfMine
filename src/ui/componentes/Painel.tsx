@@ -6,6 +6,7 @@ export type GrupoPainel =
   | 'identificacao'
   | 'cotas'
   | 'producao'
+  | 'regularizacao'
   | 'amortecimento'
   | 'conferencia'
   | 'furos'

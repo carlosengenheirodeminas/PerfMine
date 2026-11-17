@@ -3,11 +3,13 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import gabarito from '../../../tests/fixtures/gabarito-fogo-1234.json';
 
+vi.mock('@tauri-apps/plugin-dialog', () => ({ ask: vi.fn() }));
 vi.mock('../../plataforma/arquivos', () => ({
   escolherPlanilha: vi.fn(),
   lerBinario: vi.fn(),
+  lerPreferencias: vi.fn(async () => ({ recentes: [], litologias: [], mudo: false, tema: 'claro' })),
+  gravarPreferencias: vi.fn(async () => undefined),
 }));
-vi.mock('@tauri-apps/plugin-dialog', () => ({ ask: vi.fn() }));
 vi.mock('../../saidas/importacao', async (importOriginal) => {
   const original = await importOriginal<typeof import('../../saidas/importacao')>();
   return { ...original, importarArquivo: vi.fn(original.importarArquivo) };
@@ -21,6 +23,7 @@ import { importarArquivo } from '../../saidas/importacao';
 import { useImportacoes } from '../acoesFuros';
 import { useEstado } from '../estado';
 import { useMensagens } from '../mensagens';
+import { DadosFogo, idInclinacao } from './DadosFogo';
 import { Furos } from './Furos';
 
 const fogoGabarito: ParametrosFogo = {
@@ -89,7 +92,9 @@ describe('Furos', () => {
     colar(TEXTO_FOCO_3);
     const linhas = linhasDaGrade();
     expect(linhas).toHaveLength(2);
-    expect(within(linhas[0]).getByText('10,9')).toBeTruthy();
+    // a 0°, altura vertical e comprimento coincidem
+    expect(within(linhas[0]).getAllByText('10,9')).toHaveLength(2);
+    expect(linhas[0].querySelector('.pm-furos__prof')?.textContent).toBe('10,9');
     expect(useEstado.getState().projeto.furos).toHaveLength(2);
     expect(useMensagens.getState().mensagem?.texto).toMatch(/2 furos importados\./);
   });
@@ -255,6 +260,133 @@ describe('Furos', () => {
     for (const [nome, grupo] of casos) {
       expect(screen.getByRole('region', { name: nome }).classList.contains(`pm-painel--${grupo}`)).toBe(true);
     }
+  });
+});
+
+describe('Furos: inclinação', () => {
+  function comInclinacoes(producao: number, amortecimento: number, regularizacao: number, furos = furosGabarito) {
+    carregar(furos);
+    const p = useEstado.getState().projeto;
+    useEstado.setState({
+      projeto: {
+        ...p,
+        fogo: {
+          ...p.fogo,
+          producao: { ...p.fogo.producao, inclinacao: producao },
+          amortecimento: { ...p.fogo.amortecimento, inclinacao: amortecimento },
+          regularizacao: { inclinacao: regularizacao },
+        },
+      },
+    });
+  }
+
+  it('a grade tem Altura vertical, Incl. e Comprimento no lugar de Prof. objetiva', () => {
+    comInclinacoes(15, 10, 0);
+    render(<Furos />);
+    const cab = within(screen.getAllByRole('row')[0]);
+    for (const nome of ['Altura vertical (m)', 'Incl.', 'Comprimento (m)']) {
+      expect(cab.getByRole('columnheader', { name: nome })).toBeTruthy();
+    }
+    expect(cab.queryByRole('columnheader', { name: /Prof\. objetiva/ })).toBeNull();
+  });
+
+  it('furo 1 com produção a 15°: altura 10,9, incl. 15° e comprimento 11,2', () => {
+    comInclinacoes(15, 10, 0);
+    render(<Furos />);
+    const linha = within(linhasDaGrade()[0]);
+    expect(linha.getByText('10,9')).toBeTruthy();
+    expect(linha.getByText('15°')).toBeTruthy();
+    expect(linha.getByText('11,2')).toBeTruthy();
+  });
+
+  it('inclinação não inteira aparece com uma casa e vírgula; a regularização mostra 0°', () => {
+    comInclinacoes(12.5, 0, 0, [
+      { nome: '1', norte: 8273100, leste: 600200, cota: 311.85 },
+      { nome: 'RC1', norte: 8273102, leste: 600200, cota: 311.85 },
+    ]);
+    render(<Furos />);
+    expect(within(linhasDaGrade()[0]).getByText('12,5°')).toBeTruthy();
+    expect(within(linhasDaGrade()[1]).getByText('0°')).toBeTruthy();
+  });
+
+  it('o painel de totais soma comprimentos: 346,1 m com 15°, 10° e 0°', () => {
+    comInclinacoes(15, 10, 0);
+    render(<Furos />);
+    const totais = screen.getByRole('region', { name: /Totais/ });
+    expect(within(totais).getByText('346,1 m')).toBeTruthy();
+  });
+
+  it('inclinação inválida (NaN): colunas Incl. e Comprimento mostram —, totais mostram — e o erro aparece', () => {
+    comInclinacoes(NaN, 0, 0, furosGabarito.slice(0, 1));
+    render(<Furos />);
+    const linha = within(linhasDaGrade()[0]);
+    expect(linha.getAllByText('—')).toHaveLength(2);
+    expect(linha.getByText('10,9')).toBeTruthy(); // a altura vertical não depende do ângulo
+    expect(within(screen.getByRole('region', { name: /Totais/ })).getByText('—')).toBeTruthy();
+    expect(screen.getByText(/Inclinação do bloco Produção não é número válido/)).toBeTruthy();
+  });
+
+  it('o resumo compacto mostra o comprimento total', () => {
+    comInclinacoes(15, 10, 0);
+    vi.stubGlobal('matchMedia', (q: string) => ({
+      matches: true,
+      media: q,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    try {
+      render(<Furos />);
+      expect(within(screen.getByRole('group', { name: /Resumo dos furos/ })).getByText(/34 furos · 346,1 m/)).toBeTruthy();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('problema de parâmetro (linha 0) leva a Dados do fogo e foca a inclinação daquele bloco', async () => {
+    const user = userEvent.setup();
+    comInclinacoes(0, 35, 0, furosGabarito.slice(0, 3));
+    const { unmount } = render(<Furos />);
+    await user.click(screen.getByText(/Inclinação do bloco Amortecimento \(35°\) acima de 30°/));
+    expect(useEstado.getState().tela).toBe('dados');
+    unmount();
+    render(<DadosFogo />);
+    const campo = within(screen.getByRole('region', { name: 'Amortecimento' })).getByLabelText('Inclinação (°)');
+    expect(document.activeElement).toBe(campo);
+    expect(campo.id).toBe(idInclinacao('amortecimento'));
+  });
+
+  it('o mesmo vale no painel de problemas da janela pequena', async () => {
+    vi.stubGlobal('matchMedia', (q: string) => ({
+      matches: true,
+      media: q,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    try {
+      const user = userEvent.setup();
+      comInclinacoes(0, 0, 35, furosGabarito.slice(0, 3));
+      const { unmount } = render(<Furos />);
+      await user.click(screen.getByRole('button', { name: /erros? · \d+ avisos?/ }));
+      await user.click(screen.getByText(/Inclinação do bloco Regularização \(35°\)/));
+      expect(useEstado.getState().tela).toBe('dados');
+      unmount();
+      render(<DadosFogo />);
+      expect(document.activeElement).toBe(document.getElementById(idInclinacao('regularizacao')));
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('problema de linha continua levando à célula da grade', async () => {
+    const user = userEvent.setup();
+    comInclinacoes(35, 0, 0, [
+      { nome: '1', norte: 8273100, leste: 600200, cota: 311.85 },
+      { nome: '1', norte: 8273100, leste: 600204.5, cota: 311.61 },
+    ]);
+    render(<Furos />);
+    await user.click(screen.getByText(/Furo 1 repetido nas linhas 1 e 2/));
+    expect(useEstado.getState().tela).toBe('furos');
+    expect(document.activeElement).toBe(screen.getByLabelText('Nome do furo da linha 2'));
   });
 });
 

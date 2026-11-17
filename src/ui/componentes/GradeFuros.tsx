@@ -13,6 +13,10 @@ export const idCelula = (coluna: ColunaFuro, linha: number) => `pm-furos-${colun
 
 const fmt = (n: number, min: number, max = min) =>
   Number.isFinite(n) ? n.toLocaleString('pt-BR', { minimumFractionDigits: min, maximumFractionDigits: max }) : '';
+/** Medida calculada: uma casa, ou "—" quando não existe (inclinação inválida). */
+const fmtMedida = (n: number) => (Number.isFinite(n) ? fmt(n, 1) : '—');
+/** Inclinação: "15°" se inteira, "12,5°" se não; "—" quando inválida. */
+const fmtInclinacao = (n: number) => (Number.isFinite(n) ? `${fmt(n, 0, 1)}°` : '—');
 /** Texto de edição: vírgula decimal, sem separador de milhar. */
 const fmtEdicao = (n: number) =>
   Number.isFinite(n) ? n.toLocaleString('pt-BR', { useGrouping: false, maximumFractionDigits: 6 }) : '';
@@ -76,11 +80,13 @@ interface LinhaProps {
   furo: Furo;
   linha: number;
   tipo: TipoFuro;
-  profundidade: number;
+  altura: number;
+  inclinacao: number;
+  comprimento: number;
   erro: boolean;
 }
 
-const Linha = memo(function Linha({ furo, linha, tipo, profundidade, erro }: LinhaProps) {
+const Linha = memo(function Linha({ furo, linha, tipo, altura, inclinacao, comprimento, erro }: LinhaProps) {
   const confirmar = (coluna: ColunaFuro, texto: string) => {
     if (coluna === 'nome') atualizarCelula(linha - 1, coluna, normalizarNome(texto));
     else atualizarCelula(linha - 1, coluna, lerNumeroBR(texto) ?? NaN);
@@ -115,7 +121,9 @@ const Linha = memo(function Linha({ furo, linha, tipo, profundidade, erro }: Lin
           <span className="pm-furos__so-leitor">{ROTULO_TIPO[tipo]}</span>
         </span>
       </td>
-      <td className="pm-furos__prof">{Number.isFinite(profundidade) ? fmt(profundidade, 1) : '—'}</td>
+      <td className="pm-furos__alt">{fmtMedida(altura)}</td>
+      <td className="pm-furos__incl">{fmtInclinacao(inclinacao)}</td>
+      <td className="pm-furos__prof">{fmtMedida(comprimento)}</td>
       <td className="pm-furos__apagar">
         <button
           type="button"
@@ -132,7 +140,7 @@ const Linha = memo(function Linha({ furo, linha, tipo, profundidade, erro }: Lin
 
 export function GradeFuros() {
   const furos = useEstado((s) => s.projeto.furos);
-  const { tipos, profundidades, problemas } = useCalculos();
+  const { tipos, alturas, inclinacoes, profundidades, problemas } = useCalculos();
 
   // Linhas com erro; nome repetido destaca todas as linhas com aquele nome.
   const linhasComErro = useMemo(() => {
@@ -167,6 +175,8 @@ export function GradeFuros() {
           <col className="pm-furos__col-leste" />
           <col className="pm-furos__col-cota" />
           <col className="pm-furos__col-tipo" />
+          <col className="pm-furos__col-alt" />
+          <col className="pm-furos__col-incl" />
           <col className="pm-furos__col-prof" />
           <col className="pm-furos__col-apagar" />
         </colgroup>
@@ -184,7 +194,18 @@ export function GradeFuros() {
             <th scope="col" className="pm-furos__esq">
               Tipo
             </th>
-            <th scope="col" className="pm-furos__th-prof">Prof. objetiva (m)</th>
+            {/* janela pequena: título curto na tela; o nome completo (com a unidade) fica no aria-label */}
+            <th scope="col" aria-label="Altura vertical (m)">
+              <span className="pm-furos__th-longo">Altura vertical</span>
+              <span className="pm-furos__th-curto">Altura</span>
+            </th>
+            <th scope="col" title="Inclinação em relação à vertical (°)">
+              Incl.
+            </th>
+            <th scope="col" aria-label="Comprimento (m)">
+              <span className="pm-furos__th-longo">Comprimento</span>
+              <span className="pm-furos__th-curto">Compr.</span>
+            </th>
             <th scope="col" className="pm-furos__apagar">
               <span className="pm-furos__so-leitor">Apagar</span>
             </th>
@@ -198,7 +219,9 @@ export function GradeFuros() {
               furo={f}
               linha={i + 1}
               tipo={tipos[i]}
-              profundidade={profundidades[i]}
+              altura={alturas[i]}
+              inclinacao={inclinacoes[i]}
+              comprimento={profundidades[i]}
               erro={linhasComErro.has(i + 1)}
             />
           ))}

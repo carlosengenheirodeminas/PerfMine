@@ -41,6 +41,11 @@
   --faixa-texto: var(--faixa-producao-texto);
 }
 
+.pm-painel--regularizacao {
+  --faixa: var(--faixa-regularizacao);
+  --faixa-texto: var(--faixa-regularizacao-texto);
+}
+
 .pm-painel--amortecimento {
   --faixa: var(--faixa-amortecimento);
   --faixa-texto: var(--faixa-amortecimento-texto);

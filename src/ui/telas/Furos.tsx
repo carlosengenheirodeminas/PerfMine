@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import type { Problema } from '../../core/validacao';
 import { importarPlanilha, limparFuros, tratarColagem, useImportacoes } from '../acoesFuros';
 import { Botao } from '../componentes/Botao';
 import { GradeFuros, idCelula } from '../componentes/GradeFuros';
@@ -8,6 +9,7 @@ import { PainelTotais, textoFuros } from '../componentes/PainelTotais';
 import { ID_SOBREPOSTO, ResumoFuros, idGatilho } from '../componentes/ResumoFuros';
 import type { Sobreposto } from '../componentes/ResumoFuros';
 import { useCalculos, useEstado } from '../estado';
+import { blocoDoProblema, pedirFocoInclinacao } from './DadosFogo';
 import { useCompacto } from '../useCompacto';
 import './DadosFogo.css';
 import './Furos.css';
@@ -17,6 +19,17 @@ function irParaLinha(linha: number) {
   if (!campo) return;
   campo.scrollIntoView?.({ block: 'center' });
   campo.focus();
+}
+
+/** Problema de linha leva à célula da grade; problema de parâmetro (linha 0) leva ao campo em Dados do fogo. */
+function irParaProblema(p: Problema) {
+  if (p.linha > 0) {
+    irParaLinha(p.linha);
+    return;
+  }
+  const bloco = blocoDoProblema(p.mensagem);
+  if (bloco) pedirFocoInclinacao(bloco);
+  useEstado.getState().irPara('dados');
 }
 
 function PainelProblemas() {
@@ -43,7 +56,7 @@ function PainelProblemas() {
         <ul className="pm-problemas__lista">
           {ordenados.map((p, i) => (
             <li key={i} className={`pm-problema pm-problema--${p.nivel}`}>
-              <button type="button" onClick={() => irParaLinha(p.linha)}>
+              <button type="button" onClick={() => irParaProblema(p)}>
                 <span className="pm-problema__nivel">{p.nivel === 'erro' ? 'Erro' : 'Aviso'}</span>
                 <span className="pm-problema__texto">{p.mensagem}</span>
               </button>
@@ -116,7 +129,7 @@ export function Furos() {
         <h1>
           <small>1-2</small>Furos
         </h1>
-        <p>Cole do Excel ou importe um arquivo. O tipo e a profundidade objetiva aparecem na hora.</p>
+        <p>Cole do Excel ou importe um arquivo. O tipo, a altura vertical e o comprimento de cada furo aparecem na hora.</p>
         <div className="pm-furos__acoes">
           <Botao onClick={() => void importarPlanilha()}>Importar CSV/Excel</Botao>
           <Botao onClick={() => void limparFuros()} disabled={total === 0}>

@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { create } from 'zustand';
 import { conferirFuro } from '../core/conferencia';
 import type { ResultadoConferencia } from '../core/conferencia';
-import { alturaVertical, calcularTotais, classificarFuro, profundidadeObjetiva } from '../core/furos';
+import { alturaVertical, calcularTotais, classificarFuro, inclinacaoDoFuro, profundidadeObjetiva } from '../core/furos';
 import type { Totais } from '../core/furos';
 import { novoProjeto } from '../core/projeto';
 import type { Furo, ParametrosFogo, PontoUTM, Projeto, TipoFuro } from '../core/tipos';
@@ -81,6 +81,8 @@ export interface Calculos {
   tipos: TipoFuro[];
   /** Altura vertical (arredondada) de cada furo. */
   alturas: number[];
+  /** Inclinação (graus) do bloco de cada furo. */
+  inclinacoes: number[];
   /** Objetiva de cada furo = comprimento perfurado (considera a inclinação do bloco). */
   profundidades: number[];
   totais: Totais;
@@ -96,6 +98,7 @@ export function calcularTudo(projeto: Projeto): Calculos {
   return {
     tipos: furos.map((f) => classificarFuro(f.nome)),
     alturas: furos.map((f) => alturaVertical(f, fogo)),
+    inclinacoes: furos.map((f) => inclinacaoDoFuro(f, fogo)),
     profundidades,
     totais: calcularTotais(furos, fogo),
     problemas: [...validarFuros(furos, fogo), ...validarParametros(fogo)],

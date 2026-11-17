@@ -71,7 +71,7 @@ function contraste(a: string, b: string): number {
 }
 
 const GRUPOS = [
-  'identificacao', 'cotas', 'producao', 'amortecimento', 'conferencia',
+  'identificacao', 'cotas', 'producao', 'regularizacao', 'amortecimento', 'conferencia',
   'furos', 'totais', 'problemas', 'legenda',
 ];
 

@@ -24,7 +24,7 @@ export function ResumoFuros({ aberto, aoAlternar }: Props) {
   const avisos = problemas.length - erros;
   const partes = [
     textoFuros(totais.totalFuros),
-    Number.isFinite(totais.perfuracaoTotalM) ? `${nf(totais.perfuracaoTotalM, 1, 2)} m` : null,
+    Number.isFinite(totais.perfuracaoTotalM) ? `${nf(totais.perfuracaoTotalM, 1, 2)} m` : '—',
     area > 0 ? `${nf(area, 0, 0)} m²` : null,
   ].filter(Boolean);
   return (

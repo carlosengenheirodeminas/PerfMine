@@ -4,10 +4,38 @@ import { lerPreferencias } from '../../plataforma/arquivos';
 import { lerNumeroBR } from '../../saidas/importacao';
 import { Campo } from '../componentes/Campo';
 import { Painel } from '../componentes/Painel';
-import { useEstado } from '../estado';
+import { useCalculos, useEstado } from '../estado';
 import './DadosFogo.css';
 
 const MSG_NUMERO = 'Digite um número, por exemplo 302 ou 302,5.';
+const AJUDA_INCLINACAO = 'Ângulo do furo em relação à vertical. 0° = furo vertical.';
+
+export type BlocoInclinacao = 'producao' | 'regularizacao' | 'amortecimento';
+
+/** Nome do bloco como as mensagens da validação o citam. */
+const NOME_BLOCO: Record<BlocoInclinacao, string> = {
+  producao: 'Produção',
+  regularizacao: 'Regularização',
+  amortecimento: 'Amortecimento',
+};
+
+/** Id estável do campo de inclinação de cada bloco (para focar a partir de outras telas). */
+export const idInclinacao = (bloco: BlocoInclinacao) => `pm-dados-incl-${bloco}`;
+
+/** Bloco a que um problema de parâmetro (linha 0) se refere, lido da mensagem da validação. */
+export function blocoDoProblema(mensagem: string): BlocoInclinacao | null {
+  for (const bloco of Object.keys(NOME_BLOCO) as BlocoInclinacao[]) {
+    if (mensagem.includes(`bloco ${NOME_BLOCO[bloco]}`)) return bloco;
+  }
+  return null;
+}
+
+let focoPendente: BlocoInclinacao | null = null;
+
+/** Pede que Dados do fogo, ao abrir, leve o foco ao campo de inclinação do bloco. */
+export function pedirFocoInclinacao(bloco: BlocoInclinacao) {
+  focoPendente = bloco;
+}
 
 /** Só apresentação: vírgula decimal, sem separador de milhar para não atrapalhar a digitação. */
 function formatar(valor: number): string {
@@ -19,10 +47,14 @@ interface CampoNumeroProps {
   unidade?: string;
   valor: number;
   aoMudar: (v: number) => void;
+  id?: string;
+  title?: string;
+  className?: string;
+  nota?: { nivel: 'erro' | 'aviso'; texto: string };
 }
 
 /** Mantém o texto digitado; só números válidos chegam ao estado. */
-function CampoNumero({ rotulo, unidade, valor, aoMudar }: CampoNumeroProps) {
+function CampoNumero({ rotulo, unidade, valor, aoMudar, id, title, className, nota }: CampoNumeroProps) {
   const [texto, setTexto] = useState(() => formatar(valor));
   const [erro, setErro] = useState<string | undefined>();
   const ultimoEnviado = useRef(valor);
@@ -40,6 +72,10 @@ function CampoNumero({ rotulo, unidade, valor, aoMudar }: CampoNumeroProps) {
     <Campo
       rotulo={rotulo}
       unidade={unidade}
+      id={id}
+      title={title}
+      className={className}
+      nota={nota}
       inputMode="decimal"
       autoComplete="off"
       value={texto}
@@ -60,6 +96,23 @@ function CampoNumero({ rotulo, unidade, valor, aoMudar }: CampoNumeroProps) {
   );
 }
 
+/** Inclinação de um bloco: o aviso ou erro da validação aparece junto do campo. */
+function CampoInclinacao({ bloco, valor, aoMudar }: { bloco: BlocoInclinacao; valor: number; aoMudar: (v: number) => void }) {
+  const { problemas } = useCalculos();
+  const p = problemas.find((x) => x.linha === 0 && blocoDoProblema(x.mensagem) === bloco);
+  return (
+    <CampoNumero
+      id={idInclinacao(bloco)}
+      className="pm-dados__incl"
+      rotulo="Inclinação (°)"
+      title={AJUDA_INCLINACAO}
+      valor={valor}
+      aoMudar={aoMudar}
+      nota={p && { nivel: p.nivel, texto: p.mensagem }}
+    />
+  );
+}
+
 const FUSOS: { epsg: Epsg; rotulo: string }[] = [
   { epsg: 31980, rotulo: '20S (EPSG 31980)' },
   { epsg: 31981, rotulo: '21S (EPSG 31981)' },
@@ -72,6 +125,15 @@ export function DadosFogo() {
   const [litologias, setLitologias] = useState<string[]>([]);
   const idLitologias = useId();
   const idFuso = useId();
+
+  // Vindo de um problema na tela Furos: leva o foco ao campo de inclinação pedido.
+  useEffect(() => {
+    if (!focoPendente) return;
+    const campo = document.getElementById(idInclinacao(focoPendente));
+    focoPendente = null;
+    campo?.scrollIntoView?.({ block: 'center' });
+    campo?.focus();
+  }, []);
 
   useEffect(() => {
     let ativo = true;
@@ -94,7 +156,7 @@ export function DadosFogo() {
         <h1>
           <small>1-1</small>Dados do fogo
         </h1>
-        <p>Preencha o cabeçalho e os parâmetros. Eles definem a profundidade objetiva de cada furo.</p>
+        <p>Preencha o cabeçalho e os parâmetros. Eles definem a profundidade objetiva de cada furo, inclusive o efeito da inclinação.</p>
       </header>
 
       <div className="pm-dados__grade">
@@ -169,6 +231,21 @@ export function DadosFogo() {
               valor={fogo.producao.subfuracao}
               aoMudar={(v) => atualizarFogo({ producao: { ...fogo.producao, subfuracao: v } })}
             />
+            <CampoInclinacao
+              bloco="producao"
+              valor={fogo.producao.inclinacao}
+              aoMudar={(v) => atualizarFogo({ producao: { ...fogo.producao, inclinacao: v } })}
+            />
+          </div>
+        </Painel>
+
+        <Painel titulo="Regularização (RC e RB)" grupo="regularizacao">
+          <div className="pm-dados__campos">
+            <CampoInclinacao
+              bloco="regularizacao"
+              valor={fogo.regularizacao.inclinacao}
+              aoMudar={(v) => atualizarFogo({ regularizacao: { ...fogo.regularizacao, inclinacao: v } })}
+            />
           </div>
         </Painel>
 
@@ -191,6 +268,11 @@ export function DadosFogo() {
               unidade="m"
               valor={fogo.amortecimento.espacamento}
               aoMudar={(v) => atualizarFogo({ amortecimento: { ...fogo.amortecimento, espacamento: v } })}
+            />
+            <CampoInclinacao
+              bloco="amortecimento"
+              valor={fogo.amortecimento.inclinacao}
+              aoMudar={(v) => atualizarFogo({ amortecimento: { ...fogo.amortecimento, inclinacao: v } })}
             />
           </div>
         </Painel>

@@ -45,3 +45,17 @@
   font: 600 var(--texto-13) / var(--altura-linha) var(--fonte-texto);
   color: var(--status-nao-perfurado);
 }
+
+/* Nota do cálculo: o nível vai por escrito (Aviso / Erro), além da faixa lateral. */
+.pm-campo__nota {
+  margin: 0;
+  padding-left: 8px;
+  border-left: 5px solid var(--status-raso);
+  font: 600 var(--texto-13) / var(--altura-linha) var(--fonte-texto);
+  color: var(--cor-texto);
+}
+
+.pm-campo__nota--erro {
+  border-left-color: var(--status-nao-perfurado);
+  color: var(--status-nao-perfurado);
+}

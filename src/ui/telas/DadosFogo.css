@@ -55,3 +55,8 @@
 .pm-dados__campos select.pm-campo__entrada {
   width: 100%;
 }
+
+/* A nota de aviso ou erro precisa de largura: o campo de inclinação ocupa a linha inteira. */
+.pm-dados__incl {
+  grid-column: 1 / -1;
+}

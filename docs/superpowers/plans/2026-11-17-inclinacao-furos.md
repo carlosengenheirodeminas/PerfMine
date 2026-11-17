@@ -123,7 +123,7 @@
 **Interfaces:**
 - Consome: `atualizarFogo`, `useCalculos()` com `alturas`, `profundidades` (= comprimento) e `problemas`; `lerNumeroBR`.
 
-- [ ] **Passo 1: Testes que falham**
+- [x] **Passo 1: Testes que falham**
   - DadosFogo:
     - os blocos Produção e Amortecimento ganham o campo "Inclinação (°)", e existe um bloco novo, "Regularização (RC e RB)", com o mesmo campo, todos com 0 por padrão;
     - digitar `12,5` em Produção → `fogo.producao.inclinacao === 12.5`;
@@ -131,10 +131,10 @@
     - digitar `35` → aviso visível perto do campo.
   - Furos: com o gabarito e produção a 15°, as colunas "Altura vertical", "Incl." e "Comprimento" mostram `10,9`, `15°` e `11,2` na linha do furo 1, e o painel de totais mostra "346,1 m" (com amortecimento a 10° e regularização a 0°).
   - Medição: a coluna "Objetiva" mostra o comprimento (`11,2` no furo 1 com produção a 15°).
-- [ ] **Passo 2:** Rodar → FALHA.
-- [ ] **Passo 3:** Implementar. O texto de ajuda dos campos (tooltip) diz: "Ângulo do furo em relação à vertical. 0° = furo vertical." O bloco Regularização fica junto ao bloco Produção, seguindo o layout atual da tela.
+- [x] **Passo 2:** Rodar → FALHA.
+- [x] **Passo 3:** Implementar. O texto de ajuda dos campos (tooltip) diz: "Ângulo do furo em relação à vertical. 0° = furo vertical." O bloco Regularização fica junto ao bloco Produção, seguindo o layout atual da tela.
 - [ ] **Passo 4:** Rodar `npm test` → suíte inteira passando. Verificação manual com `npm run tauri dev`: abrir um `.perf` antigo, conferir 0° nos três blocos e salvar.
-- [ ] **Passo 5:** Commit: `feat(ui): inclinação por bloco nas telas Dados do fogo, Furos e Medição`.
+- [x] **Passo 5:** Commit: `feat(ui): inclinação por bloco nas telas Dados do fogo, Furos e Medição`.
 
 ---
 

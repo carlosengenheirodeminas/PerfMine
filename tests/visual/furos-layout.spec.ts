@@ -70,8 +70,22 @@ for (const [w, h] of JANELAS) {
       for (const l of linhas) {
         const campos = [...l.querySelectorAll('input')] as HTMLInputElement[];
         (['Furo', 'Norte', 'Leste', 'Cota'] as const).forEach((n, i) => registrar(n, campos[i], campos[i].value));
-        const prof = l.querySelector('.pm-furos__prof') as HTMLElement;
-        registrar('Prof. objetiva', prof, prof.textContent ?? '');
+        for (const [nome, classe] of [['Altura vertical', 'alt'], ['Incl.', 'incl'], ['Comprimento', 'prof']] as const) {
+          const c = l.querySelector(`.pm-furos__${classe}`) as HTMLElement;
+          registrar(nome, c, c.textContent ?? '');
+        }
+      }
+      // Cabeçalhos: a palavra mais larga de cada título contra a largura útil da coluna (palavras não quebram).
+      for (const th of [...document.querySelectorAll('.pm-furos__tabela thead th')] as HTMLElement[]) {
+        if (th.classList.contains('pm-furos__apagar')) continue; // só para leitor de tela
+        const nome = th.innerText.trim(); // innerText: só o título visível (curto ou longo)
+        if (!nome) continue;
+        const cs = getComputedStyle(th);
+        canvas.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+        const palavra = nome.split(/\s+/).reduce((a, b) => (canvas.measureText(b).width > canvas.measureText(a).width ? b : a));
+        const largura = canvas.measureText(palavra).width;
+        const interna = th.getBoundingClientRect().width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+        colunas[`cabeçalho ${nome}`] = { texto: palavra, largura, interna };
       }
       const cortes = Object.entries(colunas)
         .filter(([, c]) => c.largura > c.interna)
