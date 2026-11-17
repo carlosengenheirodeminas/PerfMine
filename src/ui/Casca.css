@@ -227,6 +227,28 @@
   overflow-wrap: anywhere;
 }
 
+.pm-mensagem__acao {
+  align-self: center;
+  cursor: pointer;
+  border: 2px solid var(--cor-borda);
+  background: var(--cor-placa-alt);
+  color: var(--cor-texto);
+  font: 700 var(--texto-13) / 1.2 var(--fonte-texto);
+  padding: 6px 10px;
+  border-radius: 0;
+  white-space: nowrap;
+}
+
+.pm-mensagem__acao:hover {
+  background: var(--pepita);
+  color: var(--contorno);
+}
+
+.pm-mensagem__acao:focus-visible {
+  outline: 3px solid var(--pepita);
+  outline-offset: 1px;
+}
+
 .pm-mensagem__fechar {
   all: unset;
   cursor: pointer;

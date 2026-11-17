@@ -224,6 +224,11 @@ function Mensagens() {
   return (
     <div role={erro ? 'alert' : 'status'} className={`pm-mensagem pm-mensagem--${mensagem.tipo}`}>
       <span>{mensagem.texto}</span>
+      {mensagem.acao && (
+        <button type="button" className="pm-mensagem__acao" onClick={() => void mensagem.acao?.aoClicar()}>
+          {mensagem.acao.rotulo}
+        </button>
+      )}
       <button type="button" className="pm-mensagem__fechar" onClick={limpar} aria-label="Fechar mensagem">
         ×
       </button>

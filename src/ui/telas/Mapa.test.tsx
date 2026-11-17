@@ -57,7 +57,7 @@ describe('Mapa', () => {
     expect(container.querySelectorAll('svg [data-furo]')).toHaveLength(34);
   });
 
-  it('a camada Imagem fica desabilitada até a Tarefa 15', () => {
+  it('a camada Imagem fica desabilitada enquanto não há imagem carregada', () => {
     render(<Mapa />);
     expect((screen.getByRole('checkbox', { name: 'Imagem' }) as HTMLInputElement).disabled).toBe(true);
   });

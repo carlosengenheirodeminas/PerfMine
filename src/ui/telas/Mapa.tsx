@@ -9,6 +9,10 @@ import { ESTILO_PADRAO, estiloComEscala } from '../croqui/estiloCroqui';
 import { furoValido } from '../croqui/rotulos';
 import { useCalculos, useEstado } from '../estado';
 import { useCompacto } from '../useCompacto';
+import { AlinharFoto, BotoesImagem } from '../mapa/CarregarImagem';
+import { useFluxoImagem } from '../mapa/fluxoImagem';
+import { mapeamentoDaImagem, matrizSvg } from '../mapa/imagem';
+import { useImagemExibivel } from '../mapa/useImagemExibivel';
 import { VISTA_INICIAL, ajuste, arrastar, barraEscala, pixelParaMm, transformacao, zoomEm } from '../mapa/vista';
 import type { Tamanho, Vista } from '../mapa/vista';
 import './DadosFogo.css';
@@ -17,7 +21,7 @@ import './Mapa.css';
 const PX_POR_MM_PADRAO = 96 / 25.4;
 const RAIO_ALCA_PX = 7;
 
-type Camada = 'poligono' | 'furos' | 'rotulos' | 'grade' | 'legenda';
+type Camada = 'poligono' | 'furos' | 'rotulos' | 'grade' | 'legenda' | 'imagem';
 const CAMADAS: { id: Camada; rotulo: string }[] = [
   { id: 'poligono', rotulo: 'Polígono' },
   { id: 'furos', rotulo: 'Furos' },
@@ -32,6 +36,7 @@ const formatarArea = (m2: number) =>
 export function Mapa() {
   const projeto = useEstado((s) => s.projeto);
   const definirPoligono = useEstado((s) => s.definirPoligono);
+  const definirImagem = useEstado((s) => s.definirImagem);
   const irPara = useEstado((s) => s.irPara);
   const calc = useCalculos();
   const compacto = useCompacto();
@@ -42,6 +47,7 @@ export function Mapa() {
     rotulos: true,
     grade: true,
     legenda: true,
+    imagem: true,
   });
   const [vista, setVista] = useState<Vista>(VISTA_INICIAL);
   const [tam, setTam] = useState<Tamanho>({ w: 0, h: 0 });
@@ -60,6 +66,22 @@ export function Mapa() {
   const conferencia = projeto.furos.some((f) => f.perf != null || f.desmonte != null) ? calc.conferencia : undefined;
   const vazio = validos.length === 0;
 
+  const imagemProjeto = projeto.imagem;
+  const alinhando = useFluxoImagem((s) => s.alinhar !== null);
+  const exibida = useImagemExibivel(imagemProjeto?.caminho ?? null, imagemProjeto?.tipo ?? 'foto', projeto.fogo.fusoEpsg);
+  const imagemSvg = useMemo(() => {
+    if (!imagemProjeto || !exibida || !quadro.origem) return undefined;
+    const mapa = mapeamentoDaImagem(imagemProjeto.tipo, imagemProjeto.pontosControle, exibida);
+    if (!mapa) return undefined;
+    return {
+      href: exibida.href,
+      transform: matrizSvg(mapa, quadro),
+      opacidade: imagemProjeto.opacidade,
+      largura: exibida.largura,
+      altura: exibida.altura,
+    };
+  }, [imagemProjeto, exibida, quadro]);
+
   // Tamanho do quadro: o SVG se encaixa nele; a vista (zoom/arraste) é aplicada por cima.
   useEffect(() => {
     const el = quadroRef.current;
@@ -70,7 +92,7 @@ export function Mapa() {
     const obs = new ResizeObserver(medir);
     obs.observe(el);
     return () => obs.disconnect();
-  }, [vazio]);
+  }, [vazio, alinhando]);
 
   // A roda precisa de ouvinte não passivo para impedir a rolagem da página.
   useEffect(() => {
@@ -84,7 +106,7 @@ export function Mapa() {
     };
     el.addEventListener('wheel', aoRoda, { passive: false });
     return () => el.removeEventListener('wheel', aoRoda);
-  }, [vazio]);
+  }, [vazio, alinhando]);
 
   const fit = tam.w > 0 && tam.h > 0 ? ajuste(tam, areaMm).fit : PX_POR_MM_PADRAO;
   const pxPorMetro = (fit * vista.k * 1000) / escala;
@@ -174,33 +196,55 @@ export function Mapa() {
           >
             Recalcular polígono
           </Botao>
+          <BotoesImagem imagem={imagemProjeto} desabilitado={vazio} />
         </div>
       </header>
 
-      <div className="pm-mapa__barra">
-        <fieldset className="pm-mapa__camadas">
-          <legend>Camadas</legend>
-          {CAMADAS.map((c) => (
-            <label key={c.id} className="pm-mapa__camada">
+      {!alinhando && (
+        <div className="pm-mapa__barra">
+          <fieldset className="pm-mapa__camadas">
+            <legend>Camadas</legend>
+            {CAMADAS.map((c) => (
+              <label key={c.id} className="pm-mapa__camada">
+                <input
+                  type="checkbox"
+                  checked={ligadas[c.id]}
+                  onChange={() => setLigadas((l) => ({ ...l, [c.id]: !l[c.id] }))}
+                />
+                {c.rotulo}
+              </label>
+            ))}
+            <label className={imagemProjeto ? 'pm-mapa__camada' : 'pm-mapa__camada pm-mapa__camada--off'}>
               <input
                 type="checkbox"
-                checked={ligadas[c.id]}
-                onChange={() => setLigadas((l) => ({ ...l, [c.id]: !l[c.id] }))}
+                checked={ligadas.imagem && !!imagemSvg}
+                disabled={!imagemSvg}
+                onChange={() => setLigadas((l) => ({ ...l, imagem: !l.imagem }))}
               />
-              {c.rotulo}
+              Imagem
             </label>
-          ))}
-          <label className="pm-mapa__camada pm-mapa__camada--off" title="A imagem de drone chega na próxima etapa">
-            <input type="checkbox" disabled />
-            Imagem
-          </label>
-        </fieldset>
-        {!vazio && (
-          <p className="pm-mapa__dados">
-            Escala 1:{escala} (A4) · Polígono {formatarArea(areaPoligono(poligono))}
-          </p>
-        )}
-      </div>
+          </fieldset>
+          {imagemProjeto && (
+            <label className="pm-mapa__opacidade">
+              Opacidade da imagem
+              <input
+                type="range"
+                min={0}
+                max={100}
+                step={5}
+                value={Math.round(imagemProjeto.opacidade * 100)}
+                onChange={(e) => definirImagem({ ...imagemProjeto, opacidade: Number(e.target.value) / 100 })}
+              />
+              <output>{Math.round(imagemProjeto.opacidade * 100)}%</output>
+            </label>
+          )}
+          {!vazio && (
+            <p className="pm-mapa__dados">
+              Escala 1:{escala} (A4) · Polígono {formatarArea(areaPoligono(poligono))}
+            </p>
+          )}
+        </div>
+      )}
 
       {vazio ? (
         <div className="pm-mapa__vazio">
@@ -209,6 +253,8 @@ export function Mapa() {
             Ir para Furos
           </Botao>
         </div>
+      ) : alinhando ? (
+        <AlinharFoto furos={projeto.furos} />
       ) : (
         <div
           ref={quadroRef}
@@ -231,6 +277,7 @@ export function Mapa() {
               escala={escala}
               areaMm={areaMm}
               estilo={estilo}
+              imagem={ligadas.imagem ? imagemSvg : undefined}
               conferencia={conferencia}
               grade={ligadas.grade}
               legenda={ligadas.legenda}

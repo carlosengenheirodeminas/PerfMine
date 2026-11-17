@@ -3,6 +3,8 @@ import { create } from 'zustand';
 export interface Mensagem {
   tipo: 'info' | 'erro';
   texto: string;
+  /** Botão opcional ao lado do texto (ex.: "Localizar imagem…"). */
+  acao?: { rotulo: string; aoClicar: () => void | Promise<void> };
 }
 
 interface EstadoMensagem {

@@ -1,0 +1,201 @@
+/* Modo de alinhamento da foto: a foto à esquerda, os pontos de controle à direita. */
+.pm-alinha {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
+  gap: 20px;
+}
+
+.pm-alinha__quadro-caixa {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+}
+
+.pm-alinha__quadro {
+  position: relative;
+  flex: 1;
+  min-height: 280px;
+  overflow: hidden;
+  background: var(--cor-placa-alt);
+  border: var(--borda);
+  box-shadow: var(--sombra);
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.pm-alinha__quadro:focus-visible {
+  outline: 3px solid var(--pepita);
+  outline-offset: 2px;
+  box-shadow: var(--anel-foco);
+}
+
+.pm-alinha__vista {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+}
+
+/* Marcas sobre a foto: pepita com contorno escuro, legíveis sobre solo claro ou escuro. */
+.pm-alinha__marca circle {
+  fill: none;
+  stroke: var(--pepita);
+}
+
+.pm-alinha__marca path {
+  stroke: var(--contorno);
+}
+
+.pm-alinha__marca text {
+  fill: var(--pepita);
+  stroke: var(--contorno);
+  paint-order: stroke;
+  font-family: var(--fonte-texto);
+  font-weight: 700;
+}
+
+.pm-alinha__lateral {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+}
+
+.pm-alinha__painel {
+  flex: 1;
+  min-width: 0;
+}
+
+.pm-alinha__corpo {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font: var(--texto-13) / var(--altura-linha) var(--fonte-texto);
+}
+
+.pm-alinha__corpo p {
+  margin: 0;
+}
+
+.pm-alinha__ajuda,
+.pm-alinha__vazio {
+  color: var(--cor-texto-2);
+}
+
+.pm-alinha__aviso {
+  padding: 6px 10px;
+  border-left: 6px solid var(--status-raso);
+  background: var(--cor-placa-alt);
+  font-weight: 600;
+}
+
+.pm-alinha__lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pm-alinha__ponto {
+  border: 2px solid var(--cor-borda);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: var(--cor-placa-alt);
+}
+
+.pm-alinha__ponto-cab {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pm-alinha__ponto-cab span {
+  color: var(--cor-texto-2);
+  flex: 1;
+}
+
+.pm-alinha__remover.pm-botao {
+  padding: 5px 8px;
+  font-size: 8px;
+}
+
+.pm-alinha__coords {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.pm-alinha__campo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-weight: 700;
+}
+
+.pm-alinha__campo select,
+.pm-alinha__campo input {
+  font: 400 var(--texto-13) / 1.3 var(--fonte-texto);
+  padding: 6px 8px;
+  background: var(--cor-campo);
+  color: var(--cor-texto);
+  border: 2px solid var(--cor-borda);
+  border-radius: 0;
+  min-width: 0;
+}
+
+.pm-alinha__campo input[aria-invalid='true'] {
+  border-color: var(--status-nao-perfurado);
+}
+
+.pm-alinha__campo select:focus-visible,
+.pm-alinha__campo input:focus-visible {
+  outline: 3px solid var(--pepita);
+  outline-offset: 1px;
+}
+
+.pm-alinha__campo input:disabled {
+  opacity: 0.7;
+}
+
+.pm-alinha__residuo--pendente {
+  color: var(--cor-texto-2);
+}
+
+.pm-alinha__erros {
+  margin: 0;
+  padding: 8px 10px 8px 26px;
+  border-left: 6px solid var(--status-nao-perfurado);
+  background: var(--cor-placa-alt);
+  font-weight: 600;
+}
+
+.pm-alinha__status {
+  font-weight: 700;
+  font-size: var(--texto-15);
+}
+
+.pm-alinha__rodape {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border-top: var(--borda);
+}
+
+@media (max-width: 900px) {
+  .pm-alinha {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(240px, 1fr) auto;
+    overflow-y: auto;
+  }
+}

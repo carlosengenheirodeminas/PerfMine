@@ -56,6 +56,33 @@
   cursor: not-allowed;
 }
 
+.pm-mapa__opacidade {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: var(--texto-13) / var(--altura-linha) var(--fonte-texto);
+  font-weight: 700;
+}
+
+.pm-mapa__opacidade input {
+  width: 120px;
+  accent-color: var(--laterita);
+}
+
+.pm-mapa__opacidade output {
+  min-width: 4ch;
+  font-weight: 400;
+  color: var(--cor-texto-2);
+}
+
+.pm-alinha__carregando {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  font-weight: 700;
+}
+
 .pm-mapa__dados {
   margin: 0 0 0 auto;
   font: var(--texto-13) / var(--altura-linha) var(--fonte-texto);

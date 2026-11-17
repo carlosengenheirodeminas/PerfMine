@@ -2,6 +2,7 @@ import { ask } from '@tauri-apps/plugin-dialog';
 import { ErroProjeto } from '../core/projeto';
 import { abrirProjeto, gravarPreferencias, lerPreferencias, salvarProjeto } from '../plataforma/arquivos';
 import { useEstado } from './estado';
+import { verificarImagemSalva } from './mapa/fluxoImagem';
 import { useMensagens } from './mensagens';
 
 const MAX_LITOLOGIAS = 30;
@@ -47,6 +48,8 @@ export async function abrirFogo(caminho?: string): Promise<void> {
     carregar(r.projeto, r.caminho);
     irPara('dados');
     useMensagens.getState().limpar();
+    // O fogo já está aberto; imagem ausente ou em outro fuso só gera aviso.
+    await verificarImagemSalva();
   } catch (e) {
     useMensagens.getState().avisar({
       tipo: 'erro',

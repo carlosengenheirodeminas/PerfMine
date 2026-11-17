@@ -19,7 +19,7 @@ export interface CroquiProps {
   estilo: EstiloCroqui;
   conferencia?: ResultadoConferencia[];
   /** Camada de fundo (Tarefa 15): o `transform` já vem calculado em milímetros do SVG. */
-  imagem?: { href: string; transform: string; opacidade: number };
+  imagem?: { href: string; transform: string; opacidade: number; largura?: number; altura?: number };
   grade: boolean;
   legenda: boolean;
   /** 'tela' usa classes ligadas aos tokens do tema; 'impressao' usa só preto e branco explícitos (PDF). */
@@ -166,7 +166,7 @@ export function CroquiSvg(p: CroquiProps) {
       {...(tela ? { className: 'pm-croqui', role: 'img', 'aria-label': 'Croqui de perfuração' } : { width: `${areaMm.largura}mm`, height: `${areaMm.altura}mm` })}
     >
       <rect width={areaMm.largura} height={areaMm.altura} {...cor('pm-croqui__fundo', { fill: BRANCO })} />
-      {imagem && <image href={imagem.href} transform={imagem.transform} opacity={imagem.opacidade} />}
+      {imagem && <image href={imagem.href} transform={imagem.transform} opacity={imagem.opacidade} width={imagem.largura} height={imagem.altura} />}
       {grade}
       {camadas.poligono && caminhoPoligono && (
         <path

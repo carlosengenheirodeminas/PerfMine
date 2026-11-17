@@ -14,6 +14,7 @@ import { gravarPreferencias, lerPreferencias } from '../plataforma/arquivos';
 import { novoProjeto } from '../core/projeto';
 import { Casca } from './Casca';
 import { useEstado } from './estado';
+import { useMensagens } from './mensagens';
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -60,5 +61,23 @@ describe('botão de tema', () => {
     await act(async () => undefined);
     expect(botao.getAttribute('aria-pressed')).toBe('false');
     expect(document.documentElement.dataset.tema).toBe('claro');
+  });
+});
+
+describe('mensagem com ação', () => {
+  it('mostra o botão da ação ao lado do alerta e o aciona ao clicar', async () => {
+    const user = userEvent.setup();
+    const aoClicar = vi.fn();
+    render(<Casca>conteúdo</Casca>);
+    act(() =>
+      useMensagens.getState().avisar({
+        tipo: 'erro',
+        texto: 'Imagem não encontrada: C:xoto.jpg.',
+        acao: { rotulo: 'Localizar imagem…', aoClicar },
+      }),
+    );
+    expect(screen.getByRole('alert').textContent).toContain('Imagem não encontrada: C:xoto.jpg.');
+    await user.click(screen.getByRole('button', { name: 'Localizar imagem…' }));
+    expect(aoClicar).toHaveBeenCalledTimes(1);
   });
 });
