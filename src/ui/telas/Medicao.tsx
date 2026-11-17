@@ -54,6 +54,11 @@ function CelulaMedida({ linha, campo, nomeFuro, valor, ultima }: CelulaProps) {
   const confirmar = (): boolean => {
     const t = emEdicao.current;
     if (t === null) return true;
+    if (t === salvo) {
+      // nada mudou: não grava (nem arredonda valores com mais de 6 decimais)
+      encerrar();
+      return true;
+    }
     const leitura = confirmarMedicao(linha - 1, campo, t);
     if (!leitura.ok) {
       setErro(leitura.erro);
@@ -149,16 +154,26 @@ function CampoTolerancia() {
   const atualizarFogo = useEstado((s) => s.atualizarFogo);
   const [texto, setTexto] = useState(() => textoMedicao(tolerancia));
   const [erro, setErro] = useState<string | undefined>();
-  const ultimoEnviado = useRef(tolerancia);
+  const salvo = textoMedicao(tolerancia);
 
   // Valor trocado por fora (abrir outro fogo): reescreve o texto.
   useEffect(() => {
-    if (tolerancia !== ultimoEnviado.current) {
-      ultimoEnviado.current = tolerancia;
-      setTexto(textoMedicao(tolerancia));
-      setErro(undefined);
-    }
+    setTexto(textoMedicao(tolerancia));
+    setErro(undefined);
   }, [tolerancia]);
+
+  /** Grava só ao confirmar (Enter ou sair do campo). Inválido: mostra o erro e volta ao valor salvo. */
+  const confirmar = () => {
+    if (texto === salvo) return;
+    const leitura = lerTolerancia(texto);
+    if (!leitura.ok) {
+      setErro(leitura.erro);
+      setTexto(salvo);
+      return;
+    }
+    setErro(undefined);
+    atualizarFogo({ tolerancia: leitura.valor });
+  };
 
   return (
     <Campo
@@ -169,16 +184,20 @@ function CampoTolerancia() {
       autoComplete="off"
       value={texto}
       erro={erro}
+      onFocus={(e) => e.currentTarget.select()}
       onChange={(e) => {
         setTexto(e.target.value);
-        const leitura = lerTolerancia(e.target.value);
-        if (!leitura.ok) {
-          setErro(leitura.erro);
-          return;
-        }
         setErro(undefined);
-        ultimoEnviado.current = leitura.valor;
-        atualizarFogo({ tolerancia: leitura.valor });
+      }}
+      onBlur={confirmar}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          confirmar();
+        } else if (e.key === 'Escape') {
+          setTexto(salvo);
+          setErro(undefined);
+        }
       }}
     />
   );
@@ -208,7 +227,8 @@ function Resumo() {
 export function Medicao() {
   const furos = useEstado((s) => s.projeto.furos);
   const { profundidades, conferencia } = useCalculos();
-  const compacto = useCompacto();
+  // 800 px: no notebook de 1508 x 732 a grade precisa de pelo menos 8 linhas visíveis
+  const compacto = useCompacto(800);
 
   return (
     <div className={compacto ? 'pm-med pm-med--compacto' : 'pm-med'}>

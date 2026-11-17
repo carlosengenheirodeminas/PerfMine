@@ -91,12 +91,12 @@
    cálculo automático. --folga = padding da célula (12) + borda da caixa (4) + padding da caixa (8). */
 .pm-med__tabela {
   --folga: 24px;
-  --l-furo: calc(6ch + 12px); /* RB12 */
-  --l-obj: calc(6ch + 12px); /* 25,5 */
-  --l-medida: calc(7ch + var(--folga)); /* 25,55 */
-  --l-desvio: calc(8ch + 12px); /* +10,25; cabeçalho "Δ Desm." */
-  --l-desvio-dif: calc(11ch + 12px); /* cabeçalho "Δ Desm.−Perf." numa linha só */
-  --l-status: calc(16ch + 40px); /* selo: letra + Fechado/assoreado */
+  --l-furo: calc(5ch + 12px); /* RB12 */
+  --l-obj: calc(5ch + 12px); /* 25,5 */
+  --l-medida: calc(5.5ch + var(--folga)); /* 25,55 */
+  --l-desvio: calc(7ch + 12px); /* +10,25; cabeçalho "Δ Desm." */
+  --l-desvio-dif: calc(10.5ch + 12px); /* cabeçalho "Δ Desm.−Perf." numa linha só */
+  --l-status: calc(14.5ch + 32px); /* selo: letra + Fechado/assoreado */
   table-layout: fixed;
   border-collapse: collapse;
   width: 100%;
@@ -182,11 +182,11 @@
   border-color: var(--status-nao-perfurado);
 }
 
-/* Mensagem de erro da célula: balão logo abaixo, sem mudar a altura da linha */
+/* Mensagem de erro da célula: balão logo acima (a última linha visível não o corta), sem mudar a altura da linha */
 .pm-med__erro {
   position: absolute;
   z-index: 3;
-  top: calc(100% - 3px);
+  bottom: calc(100% - 3px);
   right: 6px;
   width: max-content;
   max-width: 32ch;

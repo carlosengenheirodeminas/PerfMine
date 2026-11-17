@@ -164,33 +164,80 @@ describe('Medicao', () => {
     expect(useEstado.getState().alterado).toBe(false);
   });
 
-  it('tolerância inválida ("0" ou "abc"): erro e o valor do fogo não muda', async () => {
+  it('tolerância inválida ("0" ou "abc"): erro ao confirmar, texto volta ao valor salvo e o fogo não muda', async () => {
     const user = userEvent.setup();
     render(<Medicao />);
     const campo = screen.getByLabelText('Tolerância') as HTMLInputElement;
     await user.clear(campo);
-    await user.type(campo, '0');
+    await user.type(campo, '0{Enter}');
     expect(campo.getAttribute('aria-invalid')).toBe('true');
+    expect(campo.value).toBe('0,5');
     expect(useEstado.getState().projeto.fogo.tolerancia).toBe(0.5);
     await user.clear(campo);
     await user.type(campo, 'abc');
+    await user.tab();
     expect(campo.getAttribute('aria-invalid')).toBe('true');
+    expect(campo.value).toBe('0,5');
     expect(useEstado.getState().projeto.fogo.tolerancia).toBe(0.5);
     await user.clear(campo);
-    await user.type(campo, '0,3');
+    await user.type(campo, '0,3{Enter}');
     expect(campo.getAttribute('aria-invalid')).toBeNull();
     expect(useEstado.getState().projeto.fogo.tolerancia).toBe(0.3);
   });
 
-  it('mudar a tolerância reclassifica os furos', async () => {
+  it('tolerância só grava ao confirmar: valores intermediários não reclassificam nem marcam alterado', async () => {
     const user = userEvent.setup();
     render(<Medicao />);
-    await user.type(perf('1'), '10,5{Enter}'); // desvio −0,40
-    expect(statusDa(linhas()[0])).toBe('Status: OK');
+    await user.type(perf('1'), '10,5{Enter}{Enter}'); // OK com 0,5
+    useEstado.setState({ alterado: false });
     const campo = screen.getByLabelText('Tolerância');
     await user.clear(campo);
     await user.type(campo, '0,3');
+    expect(useEstado.getState().projeto.fogo.tolerancia).toBe(0.5);
+    expect(useEstado.getState().alterado).toBe(false);
+    expect(statusDa(linhas()[0])).toBe('Status: OK');
+    await user.keyboard('{Enter}');
+    expect(useEstado.getState().projeto.fogo.tolerancia).toBe(0.3);
     expect(statusDa(linhas()[0])).toBe('Status: Raso');
+  });
+
+  it('tolerância: focar e sair sem mudar o texto não grava', async () => {
+    const user = userEvent.setup();
+    render(<Medicao />);
+    await user.click(screen.getByLabelText('Tolerância'));
+    await user.tab();
+    expect(useEstado.getState().alterado).toBe(false);
+  });
+
+  it('profundidade negativa: mensagem própria, valor anterior mantido', async () => {
+    const user = userEvent.setup();
+    render(<Medicao />);
+    await user.type(perf('1'), '10,5{Enter}');
+    await user.click(perf('1'));
+    await user.keyboard('-3{Enter}');
+    expect(screen.getByText('A profundidade não pode ser negativa.')).toBeTruthy();
+    expect(perf('1').getAttribute('aria-invalid')).toBe('true');
+    expect(furoNoEstado(0).perf).toBe(10.5);
+    await user.keyboard('{Control>}a{/Control}1o{Enter}');
+    expect(screen.getByText('Digite a profundidade em metros, por exemplo 10,5.')).toBeTruthy();
+  });
+
+  it('focar e sair de uma célula sem mudar o texto não grava (nem arredonda valores com mais de 6 decimais)', async () => {
+    const user = userEvent.setup();
+    useEstado.setState({
+      projeto: {
+        ...useEstado.getState().projeto,
+        furos: furosGabarito.map((f, i) => (i === 0 ? { ...f, perf: 10.12345678 } : f)),
+      },
+    });
+    render(<Medicao />);
+    await user.click(perf('1'));
+    await user.tab();
+    await user.click(desm('1'));
+    await user.tab();
+    expect(furoNoEstado(0).perf).toBe(10.12345678);
+    expect(furoNoEstado(0).desmonte ?? null).toBeNull();
+    expect(useEstado.getState().alterado).toBe(false);
   });
 
   it('desvios com sinal explícito, duas casas e "—" quando faltam dados', async () => {

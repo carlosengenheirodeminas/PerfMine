@@ -3,6 +3,7 @@ import { lerNumeroBR } from '../saidas/importacao';
 import { useEstado } from './estado';
 
 export const MSG_PROFUNDIDADE = 'Digite a profundidade em metros, por exemplo 10,5.';
+export const MSG_NEGATIVA = 'A profundidade não pode ser negativa.';
 export const MSG_TOLERANCIA = 'Digite a tolerância em metros, maior que zero, por exemplo 0,5.';
 
 export type CampoMedicao = 'perf' | 'desmonte';
@@ -13,7 +14,8 @@ export type LeituraMedicao = { ok: true; valor: number | null } | { ok: false; e
 export function lerMedicao(texto: string): LeituraMedicao {
   if (texto.trim() === '') return { ok: true, valor: null };
   const n = lerNumeroBR(texto);
-  if (n === null || !Number.isFinite(n) || n < 0) return { ok: false, erro: MSG_PROFUNDIDADE };
+  if (n === null || !Number.isFinite(n)) return { ok: false, erro: MSG_PROFUNDIDADE };
+  if (n < 0) return { ok: false, erro: MSG_NEGATIVA };
   return { ok: true, valor: n };
 }
 

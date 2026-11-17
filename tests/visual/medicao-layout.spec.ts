@@ -54,6 +54,7 @@ for (const [w, h] of JANELAS) {
     await page.getByLabel('Desmonte do furo 2', { exact: true }).fill('1,05');
     await page.keyboard.press('Enter');
 
+    await page.evaluate(() => document.fonts.ready.then(() => undefined)); // ch depende da fonte já carregada
     const m = await page.evaluate(() => {
       const rol = document.querySelector('.pm-med__rolagem') as HTMLElement;
       const tabela = document.querySelector('.pm-med__tabela') as HTMLElement;
@@ -119,6 +120,9 @@ for (const [w, h] of JANELAS) {
         alturaLinha: linhas[0].getBoundingClientRect().height,
         alturaTituloGrade: (document.querySelector('.pm-med__painel .pm-painel__titulo') as HTMLElement).getBoundingClientRect().height,
         topoGrade: rb.top,
+        minLargura: getComputedStyle(tabela).minWidth,
+        fonte: getComputedStyle(tabela).fontSize + ' ' + getComputedStyle(tabela).fontFamily,
+        larguraColunas: [...document.querySelectorAll('.pm-med__tabela col')].map((c) => Math.round(c.getBoundingClientRect().width)),
         cabCortados,
         colunas,
         cortes,
@@ -135,7 +139,7 @@ for (const [w, h] of JANELAS) {
     expect(m.cortes, 'células com texto cortado (texto mais largo de cada coluna)').toEqual([]);
     expect(m.cabCortados, 'cabeçalhos cortados ou quebrados em várias linhas').toEqual([]);
     expect(m.rolagemH, 'tabela cabe sem rolagem horizontal').toBe(false);
-    expect(m.visiveis, 'linhas inteiras visíveis na grade').toBeGreaterThanOrEqual(w === 1093 ? 8 : 6);
+    expect(m.visiveis, 'linhas inteiras visíveis na grade').toBeGreaterThanOrEqual(8);
   });
 }
 
@@ -148,4 +152,28 @@ test('o balão de erro aparece sem mudar a altura da linha', async ({ page }) =>
   await page.keyboard.press('Enter');
   await expect(page.getByText('Digite a profundidade em metros, por exemplo 10,5.')).toBeVisible();
   expect((await linha.boundingBox())!.height).toBe(antes);
+});
+
+test('o balão de erro da última linha visível não é cortado pela rolagem', async ({ page }) => {
+  await page.setViewportSize({ width: 1093, height: 600 });
+  await abrirMedicao(page);
+  const indice = await page.evaluate(() => {
+    const rol = document.querySelector('.pm-med__rolagem') as HTMLElement;
+    const base = rol.getBoundingClientRect().top + rol.clientHeight;
+    const linhas = [...document.querySelectorAll('.pm-med__linha')] as HTMLElement[];
+    let ultimo = 0;
+    linhas.forEach((l, i) => {
+      if (l.getBoundingClientRect().bottom <= base + 1) ultimo = i;
+    });
+    return ultimo + 1;
+  });
+  await page.getByLabel(`Perf. do furo ${indice}`, { exact: true }).fill('1o,5');
+  await page.keyboard.press('Enter');
+  const balao = page.getByText('Digite a profundidade em metros, por exemplo 10,5.');
+  await expect(balao).toBeVisible();
+  const caixa = (await balao.boundingBox())!;
+  const rol = (await page.locator('.pm-med__rolagem').boundingBox())!;
+  expect(caixa.y).toBeGreaterThanOrEqual(rol.y - 1);
+  expect(caixa.y + caixa.height).toBeLessThanOrEqual(rol.y + rol.height + 1);
+  expect(caixa.x + caixa.width).toBeLessThanOrEqual(rol.x + rol.width + 1);
 });

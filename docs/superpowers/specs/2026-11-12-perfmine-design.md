@@ -171,6 +171,8 @@ Para cada furo com objetiva `o`, perfuração `p` e desmonte `d`, e tolerância 
 
 Resumo no topo: contagem por status e % de furos OK.
 
+Medição negativa é rejeitada na digitação ("A profundidade não pode ser negativa."); o valor salvo anterior é mantido.
+
 ## 8. Geometria e georreferenciamento
 
 ### 8.1 Polígono automático do fogo
