@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import gabarito from '../../tests/fixtures/gabarito-fogo-1234.json';
 import type { Furo, ParametrosFogo } from './tipos';
-import { validarFuros, temErroCritico, type Problema } from './validacao';
+import { validarFuros, validarParametros, temErroCritico, type Problema } from './validacao';
 
 const fogo: ParametrosFogo = {
   numero: String(gabarito.fogo.numero),
@@ -88,6 +88,62 @@ describe('validarFuros', () => {
 
   it('o gabarito inteiro não tem problemas', () => {
     expect(validarFuros(gabaritoFuros, fogo)).toEqual([]);
+  });
+});
+
+describe('validarParametros (inclinação)', () => {
+  const com = (producao: number, amortecimento = 0, regularizacao = 0): ParametrosFogo => ({
+    ...fogo,
+    producao: { ...fogo.producao, inclinacao: producao },
+    amortecimento: { ...fogo.amortecimento, inclinacao: amortecimento },
+    regularizacao: { inclinacao: regularizacao },
+  });
+
+  it('0° e 30° não geram problema', () => {
+    expect(validarParametros(com(0))).toEqual([]);
+    expect(validarParametros(com(30, 30, 30))).toEqual([]);
+  });
+
+  it.each([30.1, 44.9])('%s° gera aviso inclinacao_alta', (v) => {
+    const p = validarParametros(com(v));
+    expect(p).toHaveLength(1);
+    expect(p[0]).toMatchObject({ nivel: 'aviso', codigo: 'inclinacao_alta', linha: 0 });
+    expect(p[0].furo).toBeUndefined();
+  });
+
+  it('mensagem de aviso cita bloco e valor com vírgula', () => {
+    expect(validarParametros(com(35))[0].mensagem).toBe(
+      'Inclinação do bloco Produção (35°) acima de 30°. Confira se o valor está correto.',
+    );
+    expect(validarParametros(com(30.5))[0].mensagem).toContain('(30,5°)');
+  });
+
+  it.each([45, -1, NaN, 60])('%s° gera erro inclinacao_invalida', (v) => {
+    const p = validarParametros(com(0, v));
+    expect(p).toHaveLength(1);
+    expect(p[0]).toMatchObject({ nivel: 'erro', codigo: 'inclinacao_invalida', linha: 0 });
+  });
+
+  it('mensagem de erro do amortecimento a 45°', () => {
+    expect(validarParametros(com(0, 45))[0].mensagem).toBe(
+      'Inclinação do bloco Amortecimento (45°) deve ser menor que 45°.',
+    );
+  });
+
+  it('um problema por bloco com problema, citando Regularização', () => {
+    const p = validarParametros(com(35, 50, -2));
+    expect(p.map((x) => x.codigo)).toEqual(['inclinacao_alta', 'inclinacao_invalida', 'inclinacao_invalida']);
+    expect(p[2].mensagem).toContain('Regularização');
+  });
+
+  it('inclinação inválida não gera profundidade_nao_positiva por furo', () => {
+    const p = validarFuros(gabaritoFuros, com(60));
+    expect(p.some((x) => x.codigo === 'profundidade_nao_positiva')).toBe(false);
+  });
+
+  it('com inclinação válida, profundidade_nao_positiva continua valendo', () => {
+    const p = validarFuros([furo('RB1', 0, 0, fogo.cotaObjetiva)], com(15, 0, 15));
+    expect(p.some((x) => x.codigo === 'profundidade_nao_positiva')).toBe(true);
   });
 });
 

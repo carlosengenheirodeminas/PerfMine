@@ -3,12 +3,13 @@ import { normalizarNome, profundidadeObjetiva } from './furos';
 
 export type CodigoProblema =
   | 'nome_vazio' | 'nome_repetido' | 'numero_invalido' | 'fora_utm'
-  | 'profundidade_nao_positiva' | 'nome_fora_padrao' | 'furo_isolado';
+  | 'profundidade_nao_positiva' | 'nome_fora_padrao' | 'furo_isolado'
+  | 'inclinacao_alta' | 'inclinacao_invalida';
 
 export interface Problema {
   nivel: 'erro' | 'aviso';
   codigo: CodigoProblema;
-  linha: number; // 1-based
+  linha: number; // 1-based; 0 = parâmetro do fogo (sem linha na grade)
   furo?: string;
   mensagem: string;
 }
@@ -74,6 +75,7 @@ export function validarFuros(furos: Furo[], fogo: ParametrosFogo): Problema[] {
       });
     }
 
+    // Inclinação inválida dá NaN: a falha é do parâmetro (validarParametros), não de cada furo.
     if (profundidadeObjetiva(f, fogo) <= 0) {
       problemas.push({
         nivel: 'erro', codigo: 'profundidade_nao_positiva', linha, furo: nome || undefined,
@@ -102,6 +104,38 @@ export function validarFuros(furos: Furo[], fogo: ParametrosFogo): Problema[] {
   }
 
   return problemas.sort((x, y) => x.linha - y.linha);
+}
+
+const INCLINACAO_AVISO = 30;
+const INCLINACAO_MAXIMA = 45;
+
+/** Problemas dos parâmetros do fogo (linha 0, sem furo): por ora, a inclinação de cada bloco. */
+export function validarParametros(fogo: ParametrosFogo): Problema[] {
+  const blocos: [string, number][] = [
+    ['Produção', fogo.producao.inclinacao],
+    ['Amortecimento', fogo.amortecimento.inclinacao],
+    ['Regularização', fogo.regularizacao.inclinacao],
+  ];
+  const problemas: Problema[] = [];
+  for (const [bloco, v] of blocos) {
+    if (!Number.isFinite(v)) {
+      problemas.push({
+        nivel: 'erro', codigo: 'inclinacao_invalida', linha: 0,
+        mensagem: `Inclinação do bloco ${bloco} não é número válido. Digite um valor de 0 a ${INCLINACAO_MAXIMA}°, com vírgula decimal.`,
+      });
+    } else if (v < 0 || v >= INCLINACAO_MAXIMA) {
+      problemas.push({
+        nivel: 'erro', codigo: 'inclinacao_invalida', linha: 0,
+        mensagem: `Inclinação do bloco ${bloco} (${fmt(v)}°) deve ser menor que ${INCLINACAO_MAXIMA}°.`,
+      });
+    } else if (v > INCLINACAO_AVISO) {
+      problemas.push({
+        nivel: 'aviso', codigo: 'inclinacao_alta', linha: 0,
+        mensagem: `Inclinação do bloco ${bloco} (${fmt(v)}°) acima de ${INCLINACAO_AVISO}°. Confira se o valor está correto.`,
+      });
+    }
+  }
+  return problemas;
 }
 
 export function temErroCritico(p: Problema[]): boolean {

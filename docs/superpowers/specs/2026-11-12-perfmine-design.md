@@ -132,6 +132,8 @@ Ordem de teste igual à fórmula original:
 
 Arredondada a 1 casa decimal com **arredondamento compatível com Excel** (meio para longe do zero, sobre o valor decimal corrigido). `Math.round(x*10)/10` está **proibido**: com cota 311,45, objetiva 302 e subfuração 1,0 ele dá 10,4, enquanto o Excel dá 10,5. Implementação: corrigir o ruído binário com `Number(x.toPrecision(15))` antes de arredondar e tratar o sinal.
 
+> **Nota (2026-11-17):** com furos inclinados, a objetiva passa a ser o **comprimento perfurado** (altura vertical sem arredondar ÷ cos da inclinação do bloco, arredondado uma vez). Com 0° nos três blocos, nada muda. Ver `2026-11-17-inclinacao-furos-design.md`.
+
 ### 6.3 Totais
 
 - Furos por tipo (produção, extras, regularização = RC + RB, amortecimento) e total de furos.

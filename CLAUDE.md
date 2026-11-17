@@ -56,6 +56,7 @@ src-tauri/       casca Rust mínima — sem lógica de negócio
   - RB = `cota − cotaObjetiva`;
   - A = `cota − cotaObjetiva + subfuração do amortecimento`;
   - produção/extra = `cota − cotaObjetiva + subfuração da produção`.
+- **Objetiva = comprimento perfurado** = altura vertical bruta ÷ cos(inclinação do bloco), arredondado uma vez; RC/RB usam o bloco Regularização.
 - **Arredondamento:** só com `arredondarExcel()` (`src/core/arredondar.ts`). `Math.round(x*10)/10` e `toFixed` são proibidos em cálculo. Com cota 311,45, objetiva 302 e subfuração 1,0, o Excel dá 10,5 e o JS ingênuo dá 10,4.
 - **Conferência:**
   - colunas **Perf.** (equipe de perfuração) e **Desmonte** (equipe de desmonte). Nunca use "Britanite";

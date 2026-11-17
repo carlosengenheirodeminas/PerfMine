@@ -14,16 +14,46 @@ export function classificarFuro(nome: string): TipoFuro {
   return 'producao';
 }
 
-export function profundidadeObjetiva(furo: Furo, fogo: ParametrosFogo): number {
+/** Altura vertical do furo (regra da spec 6.2), sem arredondar. */
+export function alturaVerticalBruta(furo: Furo, fogo: ParametrosFogo): number {
   const { cotaObjetiva, alturaBanco } = fogo;
-  let bruta: number;
   switch (classificarFuro(furo.nome)) {
-    case 'regularizacao_praca': bruta = furo.cota - (cotaObjetiva + alturaBanco); break;
-    case 'regularizacao_pe': bruta = furo.cota - cotaObjetiva; break;
-    case 'amortecimento': bruta = furo.cota - cotaObjetiva + fogo.amortecimento.subfuracao; break;
-    default: bruta = furo.cota - cotaObjetiva + fogo.producao.subfuracao;
+    case 'regularizacao_praca': return furo.cota - (cotaObjetiva + alturaBanco);
+    case 'regularizacao_pe': return furo.cota - cotaObjetiva;
+    case 'amortecimento': return furo.cota - cotaObjetiva + fogo.amortecimento.subfuracao;
+    default: return furo.cota - cotaObjetiva + fogo.producao.subfuracao;
   }
-  return arredondarExcel(bruta, 1);
+}
+
+/** Altura vertical arredondada a 1 casa (mostrada na grade ao lado do comprimento). */
+export function alturaVertical(furo: Furo, fogo: ParametrosFogo): number {
+  return arredondarExcel(alturaVerticalBruta(furo, fogo), 1);
+}
+
+/** Inclinação (graus, a partir da vertical) do bloco a que o furo pertence. */
+export function inclinacaoDoFuro(furo: Furo, fogo: ParametrosFogo): number {
+  switch (classificarFuro(furo.nome)) {
+    case 'regularizacao_praca':
+    case 'regularizacao_pe': return fogo.regularizacao.inclinacao;
+    case 'amortecimento': return fogo.amortecimento.inclinacao;
+    default: return fogo.producao.inclinacao;
+  }
+}
+
+/**
+ * Comprimento perfurado = altura vertical bruta ÷ cos(inclinação), arredondado uma única vez.
+ * NaN se a inclinação não for número, for negativa ou chegar a 90° (cos ≤ 0).
+ */
+export function comprimentoPerfurado(furo: Furo, fogo: ParametrosFogo): number {
+  const alfa = inclinacaoDoFuro(furo, fogo);
+  if (!Number.isFinite(alfa) || alfa < 0 || alfa >= 90) return NaN;
+  const cos = Math.cos((alfa * Math.PI) / 180);
+  return arredondarExcel(alturaVerticalBruta(furo, fogo) / cos, 1);
+}
+
+/** A "objetiva" do app é o comprimento perfurado (spec da inclinação). */
+export function profundidadeObjetiva(furo: Furo, fogo: ParametrosFogo): number {
+  return comprimentoPerfurado(furo, fogo);
 }
 
 export interface Totais {

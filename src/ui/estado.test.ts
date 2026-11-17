@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import gabarito from '../../tests/fixtures/gabarito-fogo-1234.json';
 import { novoProjeto } from '../core/projeto';
 import type { Furo } from '../core/tipos';
-import { useCalculos, useEstado } from './estado';
+import { calcularTudo, useCalculos, useEstado } from './estado';
 
 const furosGabarito: Furo[] = gabarito.furos.map((f) => ({
   nome: String(f.furo), norte: f.norte, leste: f.leste, cota: f.cota,
@@ -118,6 +118,26 @@ describe('useCalculos', () => {
     useEstado.setState({ projeto: { ...p, poligonoFogo: { automatico: false, vertices } } });
     const { result } = renderHook(() => useCalculos());
     expect(result.current.poligono).toEqual(vertices);
+  });
+});
+
+describe('calcularTudo com inclinação', () => {
+  it('expõe alturas (verticais, arredondadas) e comprimentos', () => {
+    const p = fogoDoGabarito();
+    p.fogo.producao.inclinacao = 15;
+    const c = calcularTudo(p);
+    expect(c.alturas).toHaveLength(34);
+    expect(c.alturas[0]).toBe(10.9);
+    expect(c.profundidades[0]).toBe(11.2);
+  });
+
+  it('inclui os problemas dos parâmetros (linha 0) junto com os dos furos', () => {
+    const p = fogoDoGabarito();
+    p.fogo.amortecimento.inclinacao = -1;
+    const c = calcularTudo(p);
+    const inv = c.problemas.find((x) => x.codigo === 'inclinacao_invalida');
+    expect(inv?.linha).toBe(0);
+    expect(c.totais.perfuracaoTotalM).toBeNaN();
   });
 });
 

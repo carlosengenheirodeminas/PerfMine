@@ -92,7 +92,7 @@
   ```
   `useCalculos()` passa a incluir `alturas: number[]` (altura vertical arredondada de cada furo) e soma `validarParametros` aos `problemas`.
 
-- [ ] **Passo 1: Testes que falham** (gabarito; cota objetiva 302; subfuração de produção 1,0; de amortecimento 0,5)
+- [x] **Passo 1: Testes que falham** (gabarito; cota objetiva 302; subfuração de produção 1,0; de amortecimento 0,5)
   - Com os três blocos a 0°, o teste atual do gabarito continua **sem alteração** e passa: `profundidadeObjetiva` = Excel e total 335,6.
   - `comprimentoPerfurado` de um furo com altura bruta exata de 10,9 e produção a 15° → `11.3`.
   - Furo 1 do gabarito com produção a 15° → `11.2`, e `alturaVertical` → `10.9`.
@@ -107,10 +107,10 @@
     - −1° → erro;
     - a mensagem cita o bloco, ex.: `"Inclinação do bloco Amortecimento (45°) deve ser menor que 45°."`.
   - Conferência (foco de revisão 3): furo com altura bruta de 10,85 e Perf. 11,2, tolerância 0,2 → `ok` com produção a 15° (objetiva 11,2) e `profundo` a 0° (objetiva 10,9).
-- [ ] **Passo 2:** Rodar → FALHA.
-- [ ] **Passo 3:** Implementar. `cos` em radianos: `Math.cos(α * Math.PI / 180)`. Atualizar a spec principal (seção 6.2, nota: "comprimento perfurado — ver spec de inclinação") e o `CLAUDE.md` (em "Regras de domínio": "Objetiva = comprimento perfurado = altura vertical bruta ÷ cos(inclinação do bloco), arredondado uma vez; RC/RB usam o bloco Regularização").
-- [ ] **Passo 4:** Rodar `npm test` → suíte inteira passando.
-- [ ] **Passo 5:** Commit: `feat(core): comprimento perfurado considera a inclinação por bloco`.
+- [x] **Passo 2:** Rodar → FALHA.
+- [x] **Passo 3:** Implementar. `cos` em radianos: `Math.cos(α * Math.PI / 180)`. Atualizar a spec principal (seção 6.2, nota: "comprimento perfurado — ver spec de inclinação") e o `CLAUDE.md` (em "Regras de domínio": "Objetiva = comprimento perfurado = altura vertical bruta ÷ cos(inclinação do bloco), arredondado uma vez; RC/RB usam o bloco Regularização").
+- [x] **Passo 4:** Rodar `npm test` → suíte inteira passando.
+- [x] **Passo 5:** Commit: `feat(core): comprimento perfurado considera a inclinação por bloco`.
 
 ---
 

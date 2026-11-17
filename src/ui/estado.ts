@@ -2,11 +2,11 @@ import { useMemo } from 'react';
 import { create } from 'zustand';
 import { conferirFuro } from '../core/conferencia';
 import type { ResultadoConferencia } from '../core/conferencia';
-import { calcularTotais, classificarFuro, profundidadeObjetiva } from '../core/furos';
+import { alturaVertical, calcularTotais, classificarFuro, profundidadeObjetiva } from '../core/furos';
 import type { Totais } from '../core/furos';
 import { novoProjeto } from '../core/projeto';
 import type { Furo, ParametrosFogo, PontoUTM, Projeto, TipoFuro } from '../core/tipos';
-import { validarFuros } from '../core/validacao';
+import { validarFuros, validarParametros } from '../core/validacao';
 import type { Problema } from '../core/validacao';
 import { folgaPadrao, poligonoAutomatico } from '../geo/poligono';
 
@@ -79,6 +79,9 @@ export const useEstado = create<EstadoApp>((set) => ({
 
 export interface Calculos {
   tipos: TipoFuro[];
+  /** Altura vertical (arredondada) de cada furo. */
+  alturas: number[];
+  /** Objetiva de cada furo = comprimento perfurado (considera a inclinação do bloco). */
   profundidades: number[];
   totais: Totais;
   problemas: Problema[];
@@ -92,9 +95,10 @@ export function calcularTudo(projeto: Projeto): Calculos {
   const comPosicao = furos.filter((f) => Number.isFinite(f.norte) && Number.isFinite(f.leste));
   return {
     tipos: furos.map((f) => classificarFuro(f.nome)),
+    alturas: furos.map((f) => alturaVertical(f, fogo)),
     profundidades,
     totais: calcularTotais(furos, fogo),
-    problemas: validarFuros(furos, fogo),
+    problemas: [...validarFuros(furos, fogo), ...validarParametros(fogo)],
     conferencia: furos.map((f, i) => conferirFuro(profundidades[i], f.perf, f.desmonte, fogo.tolerancia)),
     poligono: poligonoFogo.automatico
       ? poligonoAutomatico(comPosicao, folgaPadrao(fogo.malha))

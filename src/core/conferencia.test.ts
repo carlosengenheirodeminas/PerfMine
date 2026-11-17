@@ -1,5 +1,23 @@
 import { describe, it, expect } from 'vitest';
 import { conferirFuro, resumirConferencia, type StatusFuro } from './conferencia';
+import { profundidadeObjetiva } from './furos';
+import type { ParametrosFogo } from './tipos';
+
+describe('conferência depende da inclinação (objetiva = comprimento)', () => {
+  it('Perf. 11,2 com tolerância 0,2: OK a 15° (objetiva 11,2) e profundo a 0° (objetiva 10,9)', () => {
+    const f = { nome: '1', norte: 0, leste: 0, cota: 302 + 10.85 - 1.0 };
+    const fogo = (inc: number): ParametrosFogo => ({
+      numero: '', poligono: '', dataMarcacao: '', litologia: '', operador: '', turno: '',
+      fusoEpsg: 31981, cotaObjetiva: 302, alturaBanco: 10,
+      malha: { afastamento: 4, espacamento: 4.5 },
+      producao: { diametroPol: 6, subfuracao: 1.0, inclinacao: inc },
+      amortecimento: { diametroPol: 6, subfuracao: 0.5, espacamento: 4, inclinacao: 0 },
+      regularizacao: { inclinacao: 0 }, tolerancia: 0.2,
+    });
+    expect(conferirFuro(profundidadeObjetiva(f, fogo(15)), 11.2, null, 0.2).status).toBe('ok');
+    expect(conferirFuro(profundidadeObjetiva(f, fogo(0)), 11.2, null, 0.2).status).toBe('profundo');
+  });
+});
 
 describe('conferirFuro', () => {
   const casos: [number | null, number | null, StatusFuro][] = [
