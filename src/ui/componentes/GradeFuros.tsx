@@ -195,14 +195,15 @@ export function GradeFuros() {
             </th>
             {/* janela pequena: título curto na tela; o nome completo (com a unidade) fica no aria-label */}
             <th scope="col" aria-label="Altura vertical (m)">
-              <span className="pm-furos__th-longo">Altura vertical</span>
+              <span className="pm-furos__th-longo">Altura vertical (m)</span>
               <span className="pm-furos__th-curto">Altura</span>
             </th>
             <th scope="col" aria-label="Inclinação (°)" title="Inclinação em relação à vertical (°)">
-              Incl.
+              <span className="pm-furos__th-longo">Inclinação</span>
+              <span className="pm-furos__th-curto">Incl.</span>
             </th>
             <th scope="col" aria-label="Comprimento (m)">
-              <span className="pm-furos__th-longo">Comprimento</span>
+              <span className="pm-furos__th-longo">Comprimento (m)</span>
               <span className="pm-furos__th-curto">Compr.</span>
             </th>
             <th scope="col" className="pm-furos__apagar">

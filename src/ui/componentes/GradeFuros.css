@@ -14,17 +14,17 @@
    ch = largura do dígito "0"; vírgula e ponto são mais estreitos, o que dá folga extra.
    --folga = padding da célula (12) + borda da caixa (4) + padding da caixa (8). */
 .pm-furos__tabela {
-  --folga: 24px;
-  --l-n: calc(3ch + 14px);
-  --l-nome: calc(6ch + var(--folga)); /* RB12, F-01 */
-  --l-norte: calc(10ch + var(--folga)); /* 8.273.100,50 */
-  --l-leste: calc(9ch + var(--folga)); /* 834.000,00 */
-  --l-cota: calc(7ch + var(--folga)); /* 1.234,56 */
-  --l-tipo: calc(10ch + 40px); /* símbolo + Amortecimento */
-  --l-alt: calc(5ch + 14px); /* 25,5; o título "Altura vertical" quebra em duas linhas */
-  --l-incl: calc(5ch + 14px); /* 12,5° */
-  --l-prof: calc(8ch + 20px); /* o título "Comprimento" não quebra */
-  --l-apagar: 36px;
+  --folga: 20px; /* padding da célula (8) + borda da caixa (4) + padding da caixa (8) */
+  --l-n: calc(3ch + 10px);
+  --l-nome: calc(5ch + var(--folga)); /* RC123, F-01 */
+  --l-norte: calc(9ch + var(--folga) + 6px); /* 8.273.100,50 */
+  --l-leste: calc(8ch + var(--folga) + 6px); /* 834.000,00 */
+  --l-cota: calc(6ch + var(--folga) + 2px); /* 1.234,56 */
+  --l-tipo: calc(9ch + 34px); /* símbolo + Amortecimento */
+  --l-alt: calc(8ch + 10px); /* título "Altura vertical (m)" em duas linhas */
+  --l-incl: calc(7ch + 14px); /* título "Inclinação" */
+  --l-prof: calc(8ch + 16px); /* título "Comprimento (m)" */
+  --l-apagar: 30px;
   table-layout: fixed;
   border-collapse: collapse;
   width: 100%;
@@ -51,13 +51,13 @@
   background: var(--cor-placa);
   text-align: right;
   font: 700 var(--texto-13) / var(--altura-linha) var(--fonte-texto);
-  padding: 8px 6px;
+  padding: 8px 4px;
   border-bottom: 2px solid var(--cor-borda);
   vertical-align: bottom;
 }
 
 .pm-furos__tabela td {
-  padding: 3px 6px;
+  padding: 3px 4px;
   text-align: right;
   border-bottom: 1px solid color-mix(in srgb, var(--cor-estrato) 40%, transparent);
 }
@@ -188,19 +188,9 @@
   display: inline;
 }
 
-/* Janela pequena: células mais justas e colunas calculadas para o conteúdo. */
+/* Janela pequena: colunas calculadas para os títulos curtos. */
 .pm-furos--compacto .pm-furos__tabela {
-  --folga: 20px;
-  --l-n: calc(3ch + 10px);
-  --l-tipo: calc(10ch + 32px);
   --l-alt: calc(5ch + 10px);
   --l-incl: calc(4ch + 10px);
   --l-prof: calc(5ch + 6px);
-  --l-apagar: 30px;
-}
-
-.pm-furos--compacto .pm-furos__tabela th,
-.pm-furos--compacto .pm-furos__tabela td {
-  padding-left: 4px;
-  padding-right: 4px;
 }

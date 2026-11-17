@@ -5,12 +5,13 @@ import { aguardarFontes } from './fontes.js';
 
 const fmt = (v: number) => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-// 21 furos no formato do Excel do Cadu. A primeira linha traz os maiores valores típicos
+// 21 furos no formato do Excel do Cadu. A primeira linha traz os maiores valores típicos; as últimas
+// trazem RC123 (nome mais largo) e A1 (Amortecimento, o rótulo de Tipo mais largo)
 // (RB12, 8.273.100,50, 834.000,00, 1.234,56); a cota objetiva 1209 dá profundidades de 2 dígitos.
 const TEXTO = Array.from({ length: 21 }, (_, i) =>
   i === 0
     ? ['RB12', '8.273.100,50', '834.000,00', '1.234,56'].join('\t')
-    : [`F-${String(i + 1).padStart(2, '0')}`, fmt(8002171.02 + i * 7.5), fmt(834000 + i * 5), fmt(1234 - i * 0.1)].join('\t'),
+    : [i === 18 ? 'RC123' : i === 19 ? 'E1' : i === 20 ? 'A1' : `F-${String(i + 1).padStart(2, '0')}`, fmt(8002171.02 + i * 7.5), fmt(834000 + i * 5), fmt(1234 - i * 0.1)].join('\t'),
 ).join('\n');
 
 const JANELAS: [number, number][] = [
@@ -87,6 +88,18 @@ for (const [w, h] of JANELAS) {
         const interna = th.getBoundingClientRect().width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
         colunas[`cabeçalho ${nome}`] = { texto: palavra, largura, interna };
       }
+      // Tipo: símbolo + rótulo mais largo contra a área útil da célula.
+      for (const t of [...document.querySelectorAll('.pm-furos__tipo')] as HTMLElement[]) {
+        const td = t.parentElement as HTMLElement;
+        const cs = getComputedStyle(td);
+        const interna = td.getBoundingClientRect().width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+        const largura = t.scrollWidth;
+        const atual = colunas.Tipo;
+        if (!atual || largura > atual.largura) colunas.Tipo = { texto: t.textContent ?? '', largura, interna };
+      }
+      const titulos = ([...document.querySelectorAll('.pm-furos__tabela thead th')] as HTMLElement[])
+        .filter((th) => !th.classList.contains('pm-furos__apagar'))
+        .map((th) => th.innerText.trim());
       const cortes = Object.entries(colunas)
         .filter(([, c]) => c.largura > c.interna)
         .map(([n, c]) => `${n}: "${c.texto}" ${c.largura.toFixed(1)} px > ${c.interna.toFixed(1)} px`);
@@ -110,12 +123,17 @@ for (const [w, h] of JANELAS) {
         visiveis,
         colunas,
         cortes,
+        titulos,
       };
     });
 
-    console.log(`${w}x${h}`, JSON.stringify({ ...m, colunas: Object.fromEntries(Object.entries(m.colunas).map(([k, c]) => [k, `${c.texto} ${c.largura.toFixed(1)}/${c.interna.toFixed(1)}`])) }));
+    console.log(`${w}x${h}`, JSON.stringify({ ...m, titulos: m.titulos.slice(-3).join(' | '), colunas: Object.fromEntries(Object.entries(m.colunas).map(([k, c]) => [k, `${c.texto} ${c.largura.toFixed(1)}/${c.interna.toFixed(1)}`])) }));
     expect(m.fundo, 'fundo da grade dentro da janela').toBeLessThanOrEqual(m.altura);
     expect(m.trabalhoRolaV, 'área de trabalho não rola na vertical').toBe(false);
+    if (w >= 1508) {
+      // telas do dono: títulos completos, sem corte
+      expect(m.titulos.slice(-3), 'títulos completos das colunas novas').toEqual(['Altura vertical (m)', 'Inclinação', 'Comprimento (m)']);
+    }
     expect(m.cortes, 'células com texto cortado (texto mais largo de cada coluna)').toEqual([]);
     expect(m.visiveis, 'linhas inteiras visíveis na grade').toBeGreaterThanOrEqual(8);
     if (w <= 1093) expect(m.rolagemH, 'tabela cabe sem rolagem horizontal').toBe(false);
