@@ -22,6 +22,12 @@ export const useFluxoImagem = create<EstadoFluxo>((set) => ({
   fechar: () => set({ alinhar: null }),
 }));
 
+// O alinhamento pertence a um fogo e à tela Mapa: fogo novo/aberto ou outra tela o descarta.
+useEstado.subscribe((estado, anterior) => {
+  if (!useFluxoImagem.getState().alinhar) return;
+  if (estado.geracao !== anterior.geracao || estado.tela !== 'mapa') useFluxoImagem.getState().fechar();
+});
+
 /** Leva o usuário ao modo de alinhamento por pontos de controle (na tela Mapa). */
 export function usarComoFoto(caminho: string, pontos?: PontoControle[]): void {
   useEstado.getState().irPara('mapa');

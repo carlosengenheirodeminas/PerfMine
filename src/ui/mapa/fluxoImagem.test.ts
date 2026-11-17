@@ -15,10 +15,10 @@ vi.mock('@tauri-apps/plugin-dialog', () => ({ ask: vi.fn(async () => true), open
 import { novoProjeto } from '../../core/projeto';
 import type { Projeto } from '../../core/tipos';
 import { abrirProjeto, escolherImagem, lerBinario } from '../../plataforma/arquivos';
-import { abrirFogo } from '../acoes';
+import { abrirFogo, novoFogo } from '../acoes';
 import { useEstado } from '../estado';
 import { useMensagens } from '../mensagens';
-import { carregarImagemNova, localizarImagem, useFluxoImagem } from './fluxoImagem';
+import { carregarImagemNova, localizarImagem, usarComoFoto, useFluxoImagem } from './fluxoImagem';
 
 const PASTA = resolve(__dirname, '../../../tests/fixtures/drone');
 const bytes = (nome: string): ArrayBuffer => {
@@ -44,57 +44,57 @@ beforeEach(() => {
 
 describe('abrir um .perf com imagem ausente', () => {
   it('o fogo abre mesmo assim e aparece o alerta com a ação de localizar', async () => {
-    const proj = projetoComImagem({ caminho: 'C:\drone\foto.jpg', tipo: 'foto', pontosControle: pontos, opacidade: 0.6 });
-    vi.mocked(abrirProjeto).mockResolvedValue({ caminho: 'C:\f.perf', projeto: proj });
+    const proj = projetoComImagem({ caminho: 'C:\\drone\\foto.jpg', tipo: 'foto', pontosControle: pontos, opacidade: 0.6 });
+    vi.mocked(abrirProjeto).mockResolvedValue({ caminho: 'C:\\f.perf', projeto: proj });
     vi.mocked(lerBinario).mockRejectedValue(new Error('arquivo não existe'));
-    await abrirFogo('C:\f.perf');
-    expect(useEstado.getState().caminho).toBe('C:\f.perf');
-    expect(useEstado.getState().projeto.imagem?.caminho).toBe('C:\drone\foto.jpg');
+    await abrirFogo('C:\\f.perf');
+    expect(useEstado.getState().caminho).toBe('C:\\f.perf');
+    expect(useEstado.getState().projeto.imagem?.caminho).toBe('C:\\drone\\foto.jpg');
     const m = useMensagens.getState().mensagem!;
     expect(m.tipo).toBe('erro');
-    expect(m.texto).toBe('Imagem não encontrada: C:\drone\foto.jpg.');
+    expect(m.texto).toBe('Imagem não encontrada: C:\\drone\\foto.jpg.');
     expect(m.acao?.rotulo).toBe('Localizar imagem…');
   });
 
   it('Localizar imagem troca só o caminho, mantém tipo, pontos e opacidade, e limpa o alerta', async () => {
-    const proj = projetoComImagem({ caminho: 'C:\drone\foto.jpg', tipo: 'foto', pontosControle: pontos, opacidade: 0.6 });
-    vi.mocked(abrirProjeto).mockResolvedValue({ caminho: 'C:\f.perf', projeto: proj });
+    const proj = projetoComImagem({ caminho: 'C:\\drone\\foto.jpg', tipo: 'foto', pontosControle: pontos, opacidade: 0.6 });
+    vi.mocked(abrirProjeto).mockResolvedValue({ caminho: 'C:\\f.perf', projeto: proj });
     vi.mocked(lerBinario).mockRejectedValueOnce(new Error('sem arquivo'));
-    await abrirFogo('C:\f.perf');
-    vi.mocked(escolherImagem).mockResolvedValue('D:\novo\foto.jpg');
+    await abrirFogo('C:\\f.perf');
+    vi.mocked(escolherImagem).mockResolvedValue('D:\\novo\\foto.jpg');
     vi.mocked(lerBinario).mockResolvedValue(new ArrayBuffer(4));
     await useMensagens.getState().mensagem!.acao!.aoClicar();
-    expect(useEstado.getState().projeto.imagem).toEqual({ caminho: 'D:\novo\foto.jpg', tipo: 'foto', pontosControle: pontos, opacidade: 0.6 });
+    expect(useEstado.getState().projeto.imagem).toEqual({ caminho: 'D:\\novo\\foto.jpg', tipo: 'foto', pontosControle: pontos, opacidade: 0.6 });
     expect(useMensagens.getState().mensagem).toBeNull();
   });
 
   it('cancelar o diálogo de localizar não muda nada', async () => {
-    useEstado.setState({ projeto: projetoComImagem({ caminho: 'C:\a.jpg', tipo: 'foto', pontosControle: pontos, opacidade: 0.8 }) });
+    useEstado.setState({ projeto: projetoComImagem({ caminho: 'C:\\a.jpg', tipo: 'foto', pontosControle: pontos, opacidade: 0.8 }) });
     vi.mocked(escolherImagem).mockResolvedValue(null);
     await localizarImagem();
-    expect(useEstado.getState().projeto.imagem?.caminho).toBe('C:\a.jpg');
+    expect(useEstado.getState().projeto.imagem?.caminho).toBe('C:\\a.jpg');
     expect(useEstado.getState().alterado).toBe(false);
   });
 });
 
 describe('GeoTIFF em outro fuso', () => {
   it('ao abrir um .perf, alerta (sem sobrepor) e oferece usar como foto comum', async () => {
-    const proj = projetoComImagem({ caminho: 'C:\d\orto22.tif', tipo: 'geotiff', opacidade: 0.8 });
-    vi.mocked(abrirProjeto).mockResolvedValue({ caminho: 'C:\f.perf', projeto: proj });
+    const proj = projetoComImagem({ caminho: 'C:\\d\\orto22.tif', tipo: 'geotiff', opacidade: 0.8 });
+    vi.mocked(abrirProjeto).mockResolvedValue({ caminho: 'C:\\f.perf', projeto: proj });
     vi.mocked(lerBinario).mockResolvedValue(bytes('ortomosaico_fogo60_EPSG31982_alerta.tif'));
-    await abrirFogo('C:\f.perf');
+    await abrirFogo('C:\\f.perf');
     const m = useMensagens.getState().mensagem!;
     expect(m.tipo).toBe('erro');
     expect(m.texto).toMatch(/EPSG 31982 \(22S\) e o fogo em 31981 \(21S\)/);
     expect(m.acao?.rotulo).toBe('Usar como foto comum');
     m.acao!.aoClicar();
-    expect(useFluxoImagem.getState().alinhar?.caminho).toBe('C:\d\orto22.tif');
+    expect(useFluxoImagem.getState().alinhar?.caminho).toBe('C:\\d\\orto22.tif');
     expect(useEstado.getState().tela).toBe('mapa');
   });
 
   it('Carregar imagem… com GeoTIFF em 22S não grava a imagem no projeto', async () => {
     useEstado.setState({ projeto: projetoComImagem(undefined) });
-    vi.mocked(escolherImagem).mockResolvedValue('C:\d\orto22.tif');
+    vi.mocked(escolherImagem).mockResolvedValue('C:\\d\\orto22.tif');
     vi.mocked(lerBinario).mockResolvedValue(bytes('ortomosaico_fogo60_EPSG31982_alerta.tif'));
     await carregarImagemNova();
     expect(useEstado.getState().projeto.imagem).toBeUndefined();
@@ -103,17 +103,46 @@ describe('GeoTIFF em outro fuso', () => {
 
   it('Carregar imagem… com GeoTIFF em 21S grava a imagem com opacidade 0,8', async () => {
     useEstado.setState({ projeto: projetoComImagem(undefined) });
-    vi.mocked(escolherImagem).mockResolvedValue('C:\d\orto21.tif');
+    vi.mocked(escolherImagem).mockResolvedValue('C:\\d\\orto21.tif');
     vi.mocked(lerBinario).mockResolvedValue(bytes('ortomosaico_fogo60_EPSG31981_reduzido.tif'));
     await carregarImagemNova();
-    expect(useEstado.getState().projeto.imagem).toEqual({ caminho: 'C:\d\orto21.tif', tipo: 'geotiff', opacidade: 0.8 });
+    expect(useEstado.getState().projeto.imagem).toEqual({ caminho: 'C:\\d\\orto21.tif', tipo: 'geotiff', opacidade: 0.8 });
   });
 
   it('Carregar imagem… com .jpg abre o modo de alinhamento', async () => {
     useEstado.setState({ projeto: projetoComImagem(undefined) });
-    vi.mocked(escolherImagem).mockResolvedValue('C:\d\foto.JPG');
+    vi.mocked(escolherImagem).mockResolvedValue('C:\\d\\foto.JPG');
     await carregarImagemNova();
-    expect(useFluxoImagem.getState().alinhar?.caminho).toBe('C:\d\foto.JPG');
+    expect(useFluxoImagem.getState().alinhar?.caminho).toBe('C:\\d\\foto.JPG');
     expect(useEstado.getState().projeto.imagem).toBeUndefined();
+  });
+});
+
+describe('alinhamento em andamento não vaza para outro fogo', () => {
+  it('abrir outro .perf fecha o alinhamento e não grava nada no fogo novo', async () => {
+    useEstado.setState({ projeto: projetoComImagem(undefined), tela: 'mapa' });
+    usarComoFoto('C:\\antiga\\foto.jpg');
+    expect(useFluxoImagem.getState().alinhar).not.toBeNull();
+    const outro = projetoComImagem({ caminho: 'C:\\outro\\foto.jpg', tipo: 'foto', pontosControle: pontos, opacidade: 0.5 });
+    vi.mocked(abrirProjeto).mockResolvedValue({ caminho: 'C:\\outro.perf', projeto: outro });
+    vi.mocked(lerBinario).mockResolvedValue(new ArrayBuffer(4));
+    await abrirFogo('C:\\outro.perf');
+    expect(useFluxoImagem.getState().alinhar).toBeNull();
+    expect(useEstado.getState().projeto.imagem).toEqual(outro.imagem);
+  });
+
+  it('novo fogo fecha o alinhamento', async () => {
+    useEstado.setState({ projeto: projetoComImagem(undefined), tela: 'mapa', alterado: false });
+    usarComoFoto('C:\\antiga\\foto.jpg');
+    await novoFogo();
+    expect(useFluxoImagem.getState().alinhar).toBeNull();
+    expect(useEstado.getState().projeto.imagem).toBeUndefined();
+  });
+
+  it('sair da tela Mapa fecha o alinhamento', () => {
+    useEstado.setState({ projeto: projetoComImagem(undefined), tela: 'mapa' });
+    usarComoFoto('C:\\antiga\\foto.jpg');
+    useEstado.getState().irPara('furos');
+    expect(useFluxoImagem.getState().alinhar).toBeNull();
   });
 });

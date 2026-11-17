@@ -19,6 +19,8 @@ export interface EstadoApp {
   projeto: Projeto;
   caminho: string | null;
   alterado: boolean;
+  /** Sobe a cada fogo novo ou aberto; quem guarda estado de um fogo específico usa para se descartar. */
+  geracao: number;
   tela: Tela;
   mudo: boolean;
   tema: Tema;
@@ -39,11 +41,12 @@ export const useEstado = create<EstadoApp>((set) => ({
   projeto: novoProjeto(),
   caminho: null,
   alterado: false,
+  geracao: 0,
   tela: 'inicio',
   mudo: false,
   tema: temaInicial(),
-  novo: () => set({ projeto: novoProjeto(), caminho: null, alterado: false }),
-  carregar: (projeto, caminho) => set({ projeto, caminho, alterado: false }),
+  novo: () => set((s) => ({ projeto: novoProjeto(), caminho: null, alterado: false, geracao: s.geracao + 1 })),
+  carregar: (projeto, caminho) => set((s) => ({ projeto, caminho, alterado: false, geracao: s.geracao + 1 })),
   marcarSalvo: (caminho) => set({ caminho, alterado: false }),
   atualizarFogo: (parcial) =>
     set((s) => ({ projeto: { ...s.projeto, fogo: { ...s.projeto.fogo, ...parcial } }, alterado: true })),

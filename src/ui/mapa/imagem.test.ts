@@ -8,7 +8,7 @@ import { compativelComFogo, lerInfoGeoTiff, rasterParaExibicao } from '../../geo
 import { ajustarSemelhanca, escalaMetrosPorPixel } from '../../geo/transformacao';
 import { lerNumeroBR } from '../../saidas/importacao';
 import { calcularQuadro } from '../croqui/quadro';
-import { analisarGeoTiff, mapeamentoGeoTiff, matrizSvg, pixelDoFuroFoto, pixelDoFuroGeoTiff } from './imagem';
+import { analisarGeoTiff, mapeamentoFoto, mapeamentoGeoTiff, matrizSvg, pixelDoFuroFoto, pixelDoFuroGeoTiff } from './imagem';
 
 // Em ambiente node não existe ImageData: polyfill mínimo, só para o teste.
 if (typeof (globalThis as { ImageData?: unknown }).ImageData === 'undefined') {
@@ -68,7 +68,7 @@ describe('GeoTIFF reduzido em 21S (60 furos, sem pontos de controle)', () => {
     expect(Math.abs(info.origem.leste - 195795)).toBeLessThan(0.2);
     expect(Math.abs(info.origem.norte - 8002266)).toBeLessThan(0.2);
     expect(Math.abs(info.origem.leste + info.largura * info.pixelX - 195900)).toBeLessThan(0.2);
-    expect(Math.abs(info.origem.norte - info.altura * info.pixelY - 8002137)).toBeLessThan(0.2 * 4);
+    expect(Math.abs(info.origem.norte - info.altura * info.pixelY - 8002137)).toBeLessThan(0.2);
   });
 
   // A boca de 9 cm não sobrevive à redução para 20 cm/pixel; o que sobra é o cone de pó claro (raio ~0,5 m).
@@ -190,5 +190,44 @@ describe('matrizSvg', () => {
     const svg = quadro.paraSvg(furos[0]);
     expect(a * p.px + c * p.py + e).toBeCloseTo(svg.x, 6);
     expect(b * p.px + d * p.py + f).toBeCloseTo(svg.y, 6);
+  });
+
+  const analisar = (m: string) => {
+    const [a, b, c, d, e, f] = m.match(/matrix\(([^)]+)\)/)![1].split(',').map(Number);
+    return { det: a * d - b * c, aplicar: (px: number, py: number) => ({ x: a * px + c * py + e, y: b * px + d * py + f }) };
+  };
+  const quadro = () => calcularQuadro(furos.map((f) => ({ ...f })), [], 500, { largura: 277, altura: 190 });
+
+  it('GeoTIFF: descer uma linha aumenta y, ir à direita aumenta x, sem espelhar', () => {
+    const info = { epsg: 31981, largura: 525, altura: 645, origem: { leste: 195795, norte: 8002266 }, pixelX: 0.2, pixelY: 0.2 };
+    const { det, aplicar } = analisar(matrizSvg(mapeamentoGeoTiff(info, 525, 645), quadro()));
+    const o = aplicar(100, 100);
+    expect(aplicar(100, 101).y).toBeGreaterThan(o.y);
+    expect(aplicar(101, 100).x).toBeGreaterThan(o.x);
+    expect(aplicar(100, 101).x).toBeCloseTo(o.x, 9);
+    expect(det).toBeGreaterThan(0);
+  });
+
+  it('foto (ajuste de 27 graus): o norte do mundo fica para cima no SVG e o leste para a direita, sem espelhar', () => {
+    const linhas = readFileSync(resolve(PASTA, 'foto_drone_fogo60_pixels_dos_furos.csv'), 'utf8').trim().split('\n').slice(1);
+    const g = linhas.map((l) => l.split(';')).map((c) => ({ furo: c[0], px: lerNumeroBR(c[1])!, py: lerNumeroBR(c[2])!, norte: lerNumeroBR(c[3])!, leste: lerNumeroBR(c[4])! }));
+    const controle = ['1', '10', '51', '60'].map((n) => g.find((x) => x.furo === n)!);
+    const t = ajustarSemelhanca(controle).transformacao;
+    const q = quadro();
+    const { det, aplicar } = analisar(matrizSvg(mapeamentoFoto(t, 2000, 1500), q));
+    const base = { norte: controle[0].norte, leste: controle[0].leste };
+    const pix = (dn: number, dl: number) => pixelDoFuroFoto(t, { norte: base.norte + dn, leste: base.leste + dl });
+    const p0 = aplicar(pix(0, 0).px, pix(0, 0).py);
+    const pn = aplicar(pix(10, 0).px, pix(10, 0).py);
+    const pl = aplicar(pix(0, 10).px, pix(0, 10).py);
+    expect(pn.y).toBeLessThan(p0.y); // norte: y menor
+    expect(pn.x).toBeCloseTo(p0.x, 6);
+    expect(pl.x).toBeGreaterThan(p0.x); // leste: x maior
+    expect(pl.y).toBeCloseTo(p0.y, 6);
+    expect(det).toBeGreaterThan(0);
+    // e o furo cai onde o croqui o desenha
+    const s = q.paraSvg(base);
+    expect(p0.x).toBeCloseTo(s.x, 6);
+    expect(p0.y).toBeCloseTo(s.y, 6);
   });
 });

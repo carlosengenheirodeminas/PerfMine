@@ -89,12 +89,24 @@ describe('ModoAlinhamento', () => {
     expect((screen.getByRole('button', { name: 'Aplicar' }) as HTMLButtonElement).disabled).toBe(false);
   });
 
+  it('recusa o mesmo furo em dois pontos, com mensagem específica', async () => {
+    const user = userEvent.setup();
+    montar();
+    await ponto(user, 1, '24');
+    clicar(900, 900);
+    await user.selectOptions(screen.getByLabelText('Furo do ponto 2'), '24');
+    expect(screen.getByText('O furo 24 já está em outro ponto de controle. Escolha outro furo.')).toBeTruthy();
+    expect((screen.getByLabelText('Furo do ponto 2') as HTMLSelectElement).value).toBe('');
+    expect(screen.queryByText(/Ajuste calculado/)).toBeNull();
+  });
+
   it('mostra erro do ajuste (pontos com as mesmas coordenadas) e Cancelar não aplica nada', async () => {
     const user = userEvent.setup();
     const { aoAplicar, aoCancelar } = montar();
     await ponto(user, 1, '1');
     clicar(900, 900);
-    await user.selectOptions(screen.getByLabelText('Furo do ponto 2'), '1');
+    await user.type(screen.getByLabelText('Norte do ponto 2'), '8.002.171,018');
+    await user.type(screen.getByLabelText('Leste do ponto 2'), '195.848,13');
     expect(screen.getByText(/mesmas coordenadas/)).toBeTruthy();
     expect((screen.getByRole('button', { name: 'Aplicar' }) as HTMLButtonElement).disabled).toBe(true);
     await user.click(screen.getByRole('button', { name: 'Cancelar' }));

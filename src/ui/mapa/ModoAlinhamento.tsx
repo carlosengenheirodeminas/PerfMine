@@ -129,6 +129,11 @@ export function ModoAlinhamento({ href, largura, altura, furos, pontosIniciais, 
   };
   const escolherFuro = (i: number, nome: string) => {
     const f = validos.find((x) => x.nome === nome);
+    if (f && pontos.some((p, j) => j !== i && p.furo === nome)) {
+      setAviso(`O furo ${nome} já está em outro ponto de controle. Escolha outro furo.`);
+      return;
+    }
+    setAviso(null);
     alterar(i, f ? { furo: nome, norte: formatarCoordenada(f.norte), leste: formatarCoordenada(f.leste) } : { furo: '', norte: '', leste: '' });
   };
 
