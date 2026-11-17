@@ -1,7 +1,8 @@
 import type { Furo, PontoUTM } from '../../core/tipos';
 import { escolherLayout } from '../../geo/escala';
 import type { Folha, Layout } from '../../geo/escala';
-import { extensaoFuros, furoValido, mmParaUtm, origemFuros, utmParaMm } from './rotulos';
+import type { EstiloCroqui } from './estiloCroqui';
+import { contarSobreposicoes, extensaoFuros, furoValido, mmParaUtm, origemFuros, posicionarFurosMm, posicionarRotulos, utmParaMm } from './rotulos';
 import type { Origem, PontoMm } from './rotulos';
 
 /**
@@ -56,4 +57,21 @@ export function calcularQuadro(
  */
 export function layoutDoCroqui(furos: Furo[], poligono: PontoUTM[], folha: Folha): Layout {
   return escolherLayout(extensaoFuros([...furos.filter(furoValido), ...poligono.filter(furoValido)]), folha);
+}
+
+/**
+ * Rótulos que se cruzam (ou invadem o símbolo de outro furo) no croqui: a mesma conta que o CroquiSvg faz ao desenhar,
+ * com o mesmo quadro e a mesma área. Usada pela calibração e pelo PDF.
+ */
+export function sobreposicoesDoCroqui(
+  furos: Furo[],
+  poligono: PontoUTM[],
+  profundidades: number[],
+  escala: number,
+  areaMm: { largura: number; altura: number },
+  estilo: EstiloCroqui,
+): number {
+  const quadro = calcularQuadro(furos, poligono, escala, areaMm);
+  const rotulos = posicionarRotulos(furos, profundidades, escala, estilo, { ...areaMm, x: -quadro.dx, y: -quadro.dy });
+  return contarSobreposicoes(rotulos, posicionarFurosMm(furos, escala), estilo.raioSimboloMm);
 }

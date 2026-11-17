@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <title>PerfMine — página de teste do croqui</title>
+    <style>
+      html, body { margin: 0; padding: 0; background: #fff; }
+      /* 96 dpi: 1 mm = 3,7795 px. O quadro mede exatamente a área útil do papel. */
+      #quadro { display: block; background: #fff; }
+      #quadro svg { display: block; }
+      /* medidas sem o arredondamento ao pixel da tela: o PDF usa a métrica exata da fonte */
+      #quadro svg text { text-rendering: geometricPrecision; }
+    </style>
+  </head>
+  <body>
+    <div id="quadro"></div>
+    <script type="module" src="/tests/visual/pagina-teste.tsx"></script>
+  </body>
+</html>

@@ -39,12 +39,13 @@ export function baselineItemCaixa(i: number): number {
 }
 export const CAIXA_COLUNAS_ITENS = [5, 4];
 
-function numeroBR(v: number, casas: number): string {
-  return v.toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas });
+/** Número no formato brasileiro com `casas` decimais (vírgula); `agrupar: false` tira o ponto de milhar (coordenadas UTM). */
+export function numeroBR(v: number, casas: number, agrupar = true): string {
+  return v.toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas, useGrouping: agrupar });
 }
 
 /** "2026-11-12" -> "12/11/2026"; qualquer outro texto passa como está. */
-function dataBR(iso: string): string {
+export function dataBR(iso: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
   return m ? `${m[3]}/${m[2]}/${m[1]}` : iso;
 }

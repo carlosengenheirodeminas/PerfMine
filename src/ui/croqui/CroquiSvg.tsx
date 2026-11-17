@@ -2,11 +2,11 @@ import type { ReactNode } from 'react';
 import type { ResultadoConferencia, StatusFuro } from '../../core/conferencia';
 import { ROTULO_TIPO } from '../../core/furos';
 import type { Furo, PontoUTM, TipoFuro } from '../../core/tipos';
-import { passoGrade } from '../../geo/escala';
 import { FormaTipo } from '../componentes/SimboloTipo';
 import type { EstiloCroqui } from './estiloCroqui';
+import { calcularGrade } from './grade';
 import { calcularQuadro } from './quadro';
-import { alturaTextoMm, extensaoFuros, furoValido, posicionarRotulos } from './rotulos';
+import { alturaTextoMm, furoValido, posicionarRotulos } from './rotulos';
 import './croqui.css';
 
 export interface CroquiProps {
@@ -21,6 +21,8 @@ export interface CroquiProps {
   /** Camada de fundo (Tarefa 15): o `transform` já vem calculado em milímetros do SVG. */
   imagem?: { href: string; transform: string; opacidade: number; largura?: number; altura?: number };
   grade: boolean;
+  /** Escreve os valores UTM junto às marcas das bordas (padrão). O PDF desliga e escreve os seus, fora do desenho. */
+  rotulosGrade?: boolean;
   legenda: boolean;
   /** 'tela' usa classes ligadas aos tokens do tema; 'impressao' usa só preto e branco explícitos (PDF). */
   modo: 'tela' | 'impressao';
@@ -47,17 +49,7 @@ const FONTE_IMPRESSAO = 'Helvetica, Arial, sans-serif';
 const PRETO = '#000000';
 const BRANCO = '#ffffff';
 
-/** Teto de linhas da grade por eixo, para nenhuma entrada gerar milhares de elementos. */
-const MAX_LINHAS_GRADE = 40;
-
 const arred = (n: number) => parseFloat(n.toPrecision(7)); // só enxuga o texto do SVG; não é arredondamento de engenharia
-
-/** Múltiplos de `passo` dentro de [a, b]. */
-function multiplos(a: number, b: number, passo: number): number[] {
-  const lista: number[] = [];
-  for (let v = Math.ceil(a / passo) * passo; v <= b; v += passo) lista.push(v);
-  return lista;
-}
 
 export function CroquiSvg(p: CroquiProps) {
   const { furos, tipos, profundidades, poligono, escala, areaMm, estilo, conferencia, imagem, modo } = p;
@@ -83,18 +75,11 @@ export function CroquiSvg(p: CroquiProps) {
 
   // ---- grade UTM ----
   let grade: ReactNode = null;
-  if (p.grade && quadro.origem) {
-    // Mesma fonte do enquadramento (furos + p.poligonoQuadro ?? poligono): se o polígono estiver longe dos furos, a folha sai em
-    // escala pequena e o passo precisa acompanhar. O teto garante poucas linhas, seja qual for a entrada.
-    const ext = extensaoFuros([...furos.filter(furoValido), ...(p.poligonoQuadro ?? poligono).filter(furoValido)]);
-    const janelaM = (Math.max(areaMm.largura, areaMm.altura) * escala) / 1000;
-    let passo = passoGrade(Math.max(ext.largura, ext.altura, 1));
-    if (janelaM / passo > MAX_LINHAS_GRADE) passo = passoGrade(janelaM);
-    const noroeste = quadro.deSvg({ x: 0, y: 0 });
-    const sudeste = quadro.deSvg({ x: areaMm.largura, y: areaMm.altura });
-    const lestes = multiplos(noroeste.leste, sudeste.leste, passo);
-    const nortes = multiplos(sudeste.norte, noroeste.norte, passo);
+  const linhas = p.grade ? calcularGrade(furos, p.poligonoQuadro ?? poligono, quadro, escala, areaMm) : null;
+  if (linhas) {
+    const { lestes, nortes } = linhas;
     const fonte = 2.2;
+    const comTextos = p.rotulosGrade !== false;
     const traco = { strokeWidth: 0.12 };
     grade = (
       <g {...cor('pm-croqui__grade', { stroke: PRETO, fill: 'none' })} {...traco}>
@@ -111,9 +96,11 @@ export function CroquiSvg(p: CroquiProps) {
           return (
             <g key={`l${l}`}>
               <path d={`M${x} 0V2M${x} ${areaMm.altura - 2}V${areaMm.altura}`} />
-              <text x={x} y={fonte + 2} textAnchor="middle" fontSize={fonte} stroke="none" {...textoProps('pm-croqui__grade-texto')}>
-                {l.toLocaleString('pt-BR')}
-              </text>
+              {comTextos && (
+                <text x={x} y={fonte + 2} textAnchor="middle" fontSize={fonte} stroke="none" {...textoProps('pm-croqui__grade-texto')}>
+                  {l.toLocaleString('pt-BR')}
+                </text>
+              )}
             </g>
           );
         })}
@@ -122,9 +109,11 @@ export function CroquiSvg(p: CroquiProps) {
           return (
             <g key={`n${n}`}>
               <path d={`M0 ${y}H2M${areaMm.largura - 2} ${y}H${areaMm.largura}`} />
-              <text x={2.4} y={arred(y - 0.5)} fontSize={fonte} stroke="none" {...textoProps('pm-croqui__grade-texto')}>
-                {n.toLocaleString('pt-BR')}
-              </text>
+              {comTextos && (
+                <text x={2.4} y={arred(y - 0.5)} fontSize={fonte} stroke="none" {...textoProps('pm-croqui__grade-texto')}>
+                  {n.toLocaleString('pt-BR')}
+                </text>
+              )}
             </g>
           );
         })}

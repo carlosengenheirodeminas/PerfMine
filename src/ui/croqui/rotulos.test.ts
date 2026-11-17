@@ -56,7 +56,7 @@ describe('contarSobreposicoes', () => {
   it('um rótulo nunca conta contra o próprio furo', () => {
     const furos = [doisFuros(4)[0]];
     // afastamento negativo faria a caixa invadir o próprio símbolo
-    const estilo = { ...ESTILO_PADRAO, afastamentoRotuloMm: -1 };
+    const estilo = { fonteNomePt: 8, fonteProfPt: 7, raioSimboloMm: 1.2, afastamentoRotuloMm: -1 };
     const rotulos = posicionarRotulos(furos, [10.9], 250, estilo);
     expect(contarSobreposicoes(rotulos, posicionarFurosMm(furos, 250), estilo.raioSimboloMm)).toBe(0);
   });
@@ -65,9 +65,9 @@ describe('contarSobreposicoes', () => {
 describe('estiloComEscala', () => {
   it('multiplica fontes e afastamento, mas não o raio do símbolo', () => {
     const e = estiloComEscala(ESTILO_PADRAO, 1.5);
-    expect(e.fonteNomePt).toBeCloseTo(12);
-    expect(e.fonteProfPt).toBeCloseTo(10.5);
-    expect(e.afastamentoRotuloMm).toBeCloseTo(1.2);
+    expect(e.fonteNomePt).toBeCloseTo(ESTILO_PADRAO.fonteNomePt * 1.5);
+    expect(e.fonteProfPt).toBeCloseTo(ESTILO_PADRAO.fonteProfPt * 1.5);
+    expect(e.afastamentoRotuloMm).toBeCloseTo(ESTILO_PADRAO.afastamentoRotuloMm * 1.5);
     expect(e.raioSimboloMm).toBe(ESTILO_PADRAO.raioSimboloMm);
   });
 });
@@ -164,9 +164,11 @@ describe('posicionamento sem sobreposição (Tarefa 14b)', () => {
     expectJuntoDoFuro(furosGabarito, rotulos, escala);
   });
 
-  it('gabarito a 1:500 (entrada da calibração da Tarefa 18): hoje 3 sobreposições; a regra antiga dava 28', () => {
-    // Com ESTILO_PADRAO o furo 20 e o A2 ficam a 4,3 mm. Valor exato para pegar piora; se melhorar, atualize.
-    expect(contar(furosGabarito, profundidadesGabarito, 500)).toBe(3);
+  it('gabarito a 1:500 com o estilo inicial (8/7 pt, raio 1,2 mm): 0 sobreposições com a métrica real da Helvetica (a estimativa antiga de 0,6 do corpo por letra dava 3)', () => {
+    // O furo 20 e o A2 ficam a 4,3 mm. Valor exato para pegar piora; se melhorar, atualize.
+    const inicial = { fonteNomePt: 8, fonteProfPt: 7, raioSimboloMm: 1.2, afastamentoRotuloMm: 0.8 };
+    const rotulos = posicionarRotulos(furosGabarito, profundidadesGabarito, 500, inicial);
+    expect(contarSobreposicoes(rotulos, posicionarFurosMm(furosGabarito, 500), inicial.raioSimboloMm)).toBe(0);
   });
 
   it('malha 4 x 4,5 m de 100 furos a 1:500: 0 sobreposições', () => {
@@ -182,7 +184,7 @@ describe('posicionamento sem sobreposição (Tarefa 14b)', () => {
     const rotulos = posicionarRotulos(furos, furos.map(() => 10.9), 1000, ESTILO_PADRAO);
     expect(new Set(rotulos.map((r) => r.indice)).size).toBe(furos.length);
     expect(rotulos.filter((r) => r.tipo === 'prof').length + rotulos.filter((r) => r.texto.includes(' ')).length).toBe(furos.length);
-    expect(rotulos).toHaveLength(15); // medido: 6 pares + 3 linhas únicas
+    expect(rotulos).toHaveLength(14); // medido com o ESTILO_PADRAO calibrado (8,5/8,5 pt): 5 pares + 4 linhas únicas
     expect(sobreposicoes(furos, 1000)).toBeGreaterThan(0);
   });
 
