@@ -19,6 +19,38 @@ describe('conferência depende da inclinação (objetiva = comprimento)', () => 
   });
 });
 
+describe('conferirFuro com objetiva inválida (inclinação inválida dá NaN)', () => {
+  it('não medido, não perfurado e fechado não dependem da objetiva', () => {
+    expect(conferirFuro(NaN, null, null, 0.5).status).toBe('nao_medido');
+    expect(conferirFuro(NaN, 0, null, 0.5).status).toBe('nao_perfurado');
+    expect(conferirFuro(NaN, null, 0, 0.5).status).toBe('nao_perfurado');
+    expect(conferirFuro(NaN, 11.2, 10.4, 0.5).status).toBe('fechado');
+  });
+
+  it('o que dependeria da objetiva volta como não medido, com todos os desvios nulos', () => {
+    for (const [perf, desmonte] of [[11, null], [null, 11], [11, 11.1]] as const) {
+      const r = conferirFuro(NaN, perf, desmonte, 0.5);
+      expect(r.status).toBe('nao_medido');
+      expect(r.desvioPerf).toBeNull();
+      expect(r.desvioDesmonte).toBeNull();
+      expect(r.desvioDesmontePerf).toBeNull();
+    }
+  });
+
+  it('nunca devolve ok nem NaN nos desvios', () => {
+    const r = conferirFuro(NaN, 11, 11, 0.5);
+    expect(r.status).not.toBe('ok');
+    expect([r.desvioPerf, r.desvioDesmonte].every((d) => d === null)).toBe(true);
+  });
+
+  it('o fechado mantém o desvio Desmonte − Perf. (não depende da objetiva) e anula os outros', () => {
+    const r = conferirFuro(NaN, 11.2, 10.4, 0.5);
+    expect(r.desvioDesmontePerf).toBe(-0.8);
+    expect(r.desvioPerf).toBeNull();
+    expect(r.desvioDesmonte).toBeNull();
+  });
+});
+
 describe('conferirFuro', () => {
   const casos: [number | null, number | null, StatusFuro][] = [
     [null, null, 'nao_medido'],

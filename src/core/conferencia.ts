@@ -29,8 +29,10 @@ export function conferirFuro(
   const p = perf ?? null;
   const d = desmonte ?? null;
 
-  const desvioPerf = p !== null ? arredondarExcel(p - objetiva, 2) : null;
-  const desvioDesmonte = d !== null ? arredondarExcel(d - objetiva, 2) : null;
+  // Objetiva inválida (inclinação inválida): os desvios contra ela não existem.
+  const objetivaValida = Number.isFinite(objetiva);
+  const desvioPerf = objetivaValida && p !== null ? arredondarExcel(p - objetiva, 2) : null;
+  const desvioDesmonte = objetivaValida && d !== null ? arredondarExcel(d - objetiva, 2) : null;
   const desvioDesmontePerf = p !== null && d !== null ? arredondarExcel(d - p, 2) : null;
 
   const resultado = (status: StatusFuro): ResultadoConferencia => ({
@@ -43,6 +45,9 @@ export function conferirFuro(
   if (p === null && d === null) return resultado('nao_medido');
   if (p === 0 || (p === null && d === 0)) return resultado('nao_perfurado');
   if (desvioDesmontePerf !== null && desvioDesmontePerf < -tolerancia) return resultado('fechado');
+
+  // Sem objetiva válida não dá para dizer raso, profundo ou OK: o furo fica fora do % OK.
+  if (!objetivaValida) return { status: 'nao_medido', desvioPerf: null, desvioDesmonte: null, desvioDesmontePerf: null };
 
   // Referência: desmonte, se preenchido; senão a perfuração. Um dos dois existe aqui.
   const referencia = (desvioDesmonte ?? desvioPerf) as number;
