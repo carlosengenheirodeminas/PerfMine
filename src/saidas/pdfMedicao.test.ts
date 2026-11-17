@@ -13,7 +13,7 @@ import malha60 from '../../tests/fixtures/malha-4x6-60furos.json';
 
 function montar(furos: Furo[], fogo: ParametrosFogo = fogoGabarito) {
   const projeto: Projeto = {
-    versao: 1, fogo, furos,
+    versao: 2, fogo, furos,
     poligonoFogo: { automatico: true, vertices: [] },
     croqui: { escalaFonte: 1 },
   };

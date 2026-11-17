@@ -14,8 +14,8 @@ function fogoDoGabarito() {
   p.fogo.cotaObjetiva = gabarito.fogo.cotaObjetiva;
   p.fogo.alturaBanco = gabarito.fogo.alturaBanco;
   p.fogo.malha = gabarito.fogo.malha;
-  p.fogo.producao = gabarito.fogo.producao;
-  p.fogo.amortecimento = gabarito.fogo.amortecimento;
+  p.fogo.producao = { ...gabarito.fogo.producao, inclinacao: 0 };
+  p.fogo.amortecimento = { ...gabarito.fogo.amortecimento, inclinacao: 0 };
   p.furos = furosGabarito;
   return p;
 }

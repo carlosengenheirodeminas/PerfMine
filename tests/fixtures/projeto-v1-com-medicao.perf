@@ -1,0 +1,61 @@
+{
+  "versao": 1,
+  "fogo": {
+    "numero": "1234",
+    "poligono": "RF - 07",
+    "dataMarcacao": "2026-11-12",
+    "litologia": "Itabirito",
+    "operador": "Operador A",
+    "turno": "Dia",
+    "fusoEpsg": 31981,
+    "cotaObjetiva": 302,
+    "alturaBanco": 10,
+    "malha": {
+      "afastamento": 4,
+      "espacamento": 4.5
+    },
+    "producao": {
+      "diametroPol": 3.5,
+      "subfuracao": 1
+    },
+    "amortecimento": {
+      "diametroPol": 3,
+      "subfuracao": 0.5,
+      "espacamento": 2
+    },
+    "tolerancia": 0.5
+  },
+  "furos": [
+    {
+      "nome": "1",
+      "norte": 8273100,
+      "leste": 600200,
+      "cota": 311.85,
+      "perf": 10.9,
+      "desmonte": 11
+    },
+    {
+      "nome": "2",
+      "norte": 8273100,
+      "leste": 600204.5,
+      "cota": 311.61,
+      "perf": 0,
+      "desmonte": null
+    },
+    {
+      "nome": "3",
+      "norte": 8273100,
+      "leste": 600209,
+      "cota": 312.31,
+      "perf": 11.9,
+      "desmonte": 11.3
+    }
+  ],
+  "poligonoFogo": {
+    "automatico": true,
+    "vertices": []
+  },
+  "croqui": {
+    "escalaFonte": 1
+  }
+}

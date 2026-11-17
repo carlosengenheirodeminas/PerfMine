@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { Projeto } from './tipos';
 
 export const EXTENSAO_PROJETO = 'perf';
+export const VERSAO_PROJETO = 2;
 
 export type CodigoErroProjeto = 'versao_futura' | 'corrompido' | 'invalido';
 
@@ -42,7 +43,7 @@ const esquemaPontoControle = z.object({
 });
 
 const esquemaProjeto = z.object({
-  versao: z.literal(1),
+  versao: z.literal(2),
   fogo: z.object({
     numero: z.string(),
     poligono: z.string(),
@@ -54,8 +55,9 @@ const esquemaProjeto = z.object({
     cotaObjetiva: z.number(),
     alturaBanco: z.number(),
     malha: z.object({ afastamento: z.number(), espacamento: z.number() }),
-    producao: z.object({ diametroPol: z.number(), subfuracao: z.number() }),
-    amortecimento: z.object({ diametroPol: z.number(), subfuracao: z.number(), espacamento: z.number() }),
+    producao: z.object({ diametroPol: z.number(), subfuracao: z.number(), inclinacao: z.number().finite() }),
+    amortecimento: z.object({ diametroPol: z.number(), subfuracao: z.number(), espacamento: z.number(), inclinacao: z.number().finite() }),
+    regularizacao: z.object({ inclinacao: z.number().finite() }),
     tolerancia: z.number(),
   }),
   furos: z.array(esquemaFuro),
@@ -80,7 +82,7 @@ function dataLocalHoje(): string {
 
 export function novoProjeto(): Projeto {
   return {
-    versao: 1,
+    versao: 2,
     fogo: {
       numero: '',
       poligono: '',
@@ -92,8 +94,9 @@ export function novoProjeto(): Projeto {
       cotaObjetiva: 0,
       alturaBanco: 10,
       malha: { afastamento: 4, espacamento: 4.5 },
-      producao: { diametroPol: 3.5, subfuracao: 1.0 },
-      amortecimento: { diametroPol: 3, subfuracao: 0.5, espacamento: 2 },
+      producao: { diametroPol: 3.5, subfuracao: 1.0, inclinacao: 0 },
+      amortecimento: { diametroPol: 3, subfuracao: 0.5, espacamento: 2, inclinacao: 0 },
+      regularizacao: { inclinacao: 0 },
       tolerancia: 0.5,
     },
     furos: [],
@@ -113,6 +116,9 @@ const ROTULO_CAMPO_FOGO: Record<string, string> = {
   'amortecimento.diametroPol': 'Diâmetro (amortecimento)',
   'amortecimento.subfuracao': 'Subfuração (amortecimento)',
   'amortecimento.espacamento': 'Espaçamento (amortecimento)',
+  'producao.inclinacao': 'Inclinação (produção)',
+  'amortecimento.inclinacao': 'Inclinação (amortecimento)',
+  'regularizacao.inclinacao': 'Inclinação (regularização)',
 };
 const ROTULO_CAMPO_FURO: Record<string, string> = {
   norte: 'Norte', leste: 'Leste', cota: 'Cota', perf: 'Perf.', desmonte: 'Desmonte',
@@ -141,6 +147,27 @@ export function serializarProjeto(p: Projeto): string {
   return JSON.stringify(r.data, null, 2);
 }
 
+/** Versão 1 não tinha inclinação: os três blocos abrem com 0° (vertical). Tolerante a arquivo incompleto (o Zod decide depois). */
+export function migrarV1ParaV2(bruto: unknown): unknown {
+  if (typeof bruto !== 'object' || bruto === null || Array.isArray(bruto)) return bruto;
+  const p = bruto as Record<string, unknown>;
+  const f = p.fogo;
+  if (typeof f !== 'object' || f === null || Array.isArray(f)) return { ...p, versao: 2 };
+  const fogo = f as Record<string, unknown>;
+  const comInclinacao = (b: unknown): unknown =>
+    typeof b === 'object' && b !== null && !Array.isArray(b) ? { ...(b as object), inclinacao: 0 } : b;
+  return {
+    ...p,
+    versao: 2,
+    fogo: {
+      ...fogo,
+      producao: comInclinacao(fogo.producao),
+      amortecimento: comInclinacao(fogo.amortecimento),
+      regularizacao: { inclinacao: 0 },
+    },
+  };
+}
+
 export function lerProjeto(texto: string): Projeto {
   let bruto: unknown;
   try {
@@ -150,7 +177,8 @@ export function lerProjeto(texto: string): Projeto {
   }
   if (typeof bruto === 'object' && bruto !== null && !Array.isArray(bruto)) {
     const v = (bruto as { versao?: unknown }).versao;
-    if (typeof v === 'number' && v > 1) throw new ErroProjeto('versao_futura', MSG_VERSAO_FUTURA);
+    if (typeof v === 'number' && v > VERSAO_PROJETO) throw new ErroProjeto('versao_futura', MSG_VERSAO_FUTURA);
+    if (v === 1) bruto = migrarV1ParaV2(bruto);
   }
   const r = esquemaProjeto.safeParse(bruto);
   if (!r.success) throw new ErroProjeto('corrompido', MSG_CORROMPIDO);

@@ -14,8 +14,9 @@ const fogo: ParametrosFogo = {
   cotaObjetiva: gabarito.fogo.cotaObjetiva,
   alturaBanco: gabarito.fogo.alturaBanco,
   malha: gabarito.fogo.malha,
-  producao: gabarito.fogo.producao,
-  amortecimento: gabarito.fogo.amortecimento,
+  producao: { ...gabarito.fogo.producao, inclinacao: 0 },
+  amortecimento: { ...gabarito.fogo.amortecimento, inclinacao: 0 },
+  regularizacao: { inclinacao: 0 },
   tolerancia: 0.5,
 };
 

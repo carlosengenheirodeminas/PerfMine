@@ -57,16 +57,16 @@
   ```
   `novoProjeto()` passa a ter `inclinacao: 0` nos três blocos. `lerProjeto()` aceita a versão 1, preenche os três `inclinacao` com 0 e devolve `versao: 2`.
 
-- [ ] **Passo 1: Testes que falham**
+- [x] **Passo 1: Testes que falham**
   - `novoProjeto().fogo.producao.inclinacao === 0`, idem `amortecimento.inclinacao` e `regularizacao.inclinacao`.
   - `lerProjeto(<conteúdo do fixture v1>)` → `versao === 2`, os três blocos com `inclinacao === 0`, e os furos e medições iguais aos do arquivo.
   - `serializarProjeto(lerProjeto(v1))` contém `"versao": 2`.
   - `{"versao": 3, …}` → `ErroProjeto` com o código `versao_futura`.
   - Ida e volta de um projeto v2 com inclinações 15 / 0 / 10 sem perda de dados.
 - [ ] **Passo 2:** Rodar `npm test -- src/core/projeto.test.ts` → FALHA.
-- [ ] **Passo 3:** Implementar: o schema Zod da versão 2 e uma função `migrarV1ParaV2(bruto: unknown): unknown` aplicada antes da validação quando `versao === 1`. Atualizar os tipos e corrigir os erros de compilação nos outros arquivos só com o valor padrão 0, sem mudar comportamento.
-- [ ] **Passo 4:** Rodar `npm test` → **suíte inteira** passando, gabarito incluído.
-- [ ] **Passo 5:** Commit: `feat(core): .perf versão 2 com inclinação por bloco e migração da versão 1`.
+- [x] **Passo 3:** Implementar: o schema Zod da versão 2 e uma função `migrarV1ParaV2(bruto: unknown): unknown` aplicada antes da validação quando `versao === 1`. Atualizar os tipos e corrigir os erros de compilação nos outros arquivos só com o valor padrão 0, sem mudar comportamento.
+- [x] **Passo 4:** Rodar `npm test` → **suíte inteira** passando, gabarito incluído.
+- [x] **Passo 5:** Commit: `feat(core): .perf versão 2 com inclinação por bloco e migração da versão 1`.
 
 ---
 

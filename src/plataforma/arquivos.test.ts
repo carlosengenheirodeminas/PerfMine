@@ -121,7 +121,7 @@ describe('abrirProjeto', () => {
     });
     const r = await abrirProjeto('C:\\x\\a.perf');
     expect(r?.caminho).toBe('C:\\x\\a.perf');
-    expect(r?.projeto.versao).toBe(1);
+    expect(r?.projeto.versao).toBe(2);
     expect(escritasPrefs().length).toBeGreaterThan(0);
   });
 

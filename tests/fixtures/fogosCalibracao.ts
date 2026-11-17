@@ -38,7 +38,7 @@ export function casosCalibracao(): CasoCalibracao[] {
 /** Tudo o que o PDF e o croqui precisam de um caso: projeto, tipos, profundidades e polígono automático. */
 export function montarCaso(c: CasoCalibracao) {
   const projeto: Projeto = {
-    versao: 1,
+    versao: 2,
     fogo: c.fogo,
     furos: c.furos,
     poligonoFogo: { automatico: true, vertices: [] },
