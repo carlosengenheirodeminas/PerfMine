@@ -63,7 +63,7 @@
   - `serializarProjeto(lerProjeto(v1))` contém `"versao": 2`.
   - `{"versao": 3, …}` → `ErroProjeto` com o código `versao_futura`.
   - Ida e volta de um projeto v2 com inclinações 15 / 0 / 10 sem perda de dados.
-- [ ] **Passo 2:** Rodar `npm test -- src/core/projeto.test.ts` → FALHA.
+- [x] **Passo 2:** Rodar `npm test -- src/core/projeto.test.ts` → FALHA.
 - [x] **Passo 3:** Implementar: o schema Zod da versão 2 e uma função `migrarV1ParaV2(bruto: unknown): unknown` aplicada antes da validação quando `versao === 1`. Atualizar os tipos e corrigir os erros de compilação nos outros arquivos só com o valor padrão 0, sem mudar comportamento.
 - [x] **Passo 4:** Rodar `npm test` → **suíte inteira** passando, gabarito incluído.
 - [x] **Passo 5:** Commit: `feat(core): .perf versão 2 com inclinação por bloco e migração da versão 1`.
@@ -133,7 +133,7 @@
   - Medição: a coluna "Objetiva" mostra o comprimento (`11,2` no furo 1 com produção a 15°).
 - [x] **Passo 2:** Rodar → FALHA.
 - [x] **Passo 3:** Implementar. O texto de ajuda dos campos (tooltip) diz: "Ângulo do furo em relação à vertical. 0° = furo vertical." O bloco Regularização fica junto ao bloco Produção, seguindo o layout atual da tela.
-- [ ] **Passo 4:** Rodar `npm test` → suíte inteira passando. Verificação manual com `npm run tauri dev`: abrir um `.perf` antigo, conferir 0° nos três blocos e salvar.
+- [x] **Passo 4:** Rodar `npm test` → suíte inteira passando. Verificação manual com `npm run tauri dev`: abrir um `.perf` antigo, conferir 0° nos três blocos e salvar.
 - [x] **Passo 5:** Commit: `feat(ui): inclinação por bloco nas telas Dados do fogo, Furos e Medição`.
 
 ---
