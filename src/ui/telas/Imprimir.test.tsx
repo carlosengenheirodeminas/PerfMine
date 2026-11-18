@@ -9,6 +9,7 @@ vi.mock('../../plataforma/arquivos', () => ({
   lerPreferencias: vi.fn(async () => ({ recentes: [], litologias: [], mudo: false, tema: 'claro' })),
   gravarPreferencias: vi.fn(async () => undefined),
 }));
+vi.mock('../sons', () => ({ tocar: vi.fn() }));
 vi.mock('../../saidas/pdfMedicao', () => ({ gerarPdfMedicao: vi.fn() }));
 vi.mock('../../saidas/pdfCroqui', () => ({ gerarPdfCroqui: vi.fn() }));
 vi.mock('../mapa/carregarArquivo', async (importar) => ({
@@ -22,9 +23,11 @@ import { salvarPdf } from '../../plataforma/arquivos';
 import { gerarPdfCroqui } from '../../saidas/pdfCroqui';
 import { gerarPdfMedicao } from '../../saidas/pdfMedicao';
 import { fogoGabarito, furosGabarito } from '../croqui/gabaritoParaTeste';
+import { useComemoracao } from '../comemoracao';
 import { useEstado } from '../estado';
+import { tocar } from '../sons';
 import { useMensagens } from '../mensagens';
-import { Imprimir } from './Imprimir';
+import { Imprimir, aoConcluirImpressao } from './Imprimir';
 
 const BYTES_MEDICAO = new Uint8Array([1, 1, 1]).buffer;
 const BYTES_CROQUI = new Uint8Array([2, 2, 2]).buffer;
@@ -335,5 +338,32 @@ describe('Imprimir: salvar', () => {
     await waitFor(() => expect(useEstado.getState().pdfsSalvos.medicao).toBe(true));
     act(() => useEstado.getState().atualizarEscalaFonte(1.2));
     expect(useEstado.getState().pdfsSalvos.medicao).toBe(false);
+  });
+});
+
+describe('Imprimir: comemoração', () => {
+  it('só depois dos DOIS PDFs salvos: toca o boom, dispara a animação e avisa; a fase 1-5 não toca "fase"', async () => {
+    vi.mocked(salvarPdf).mockResolvedValue('C:\\x\\a.pdf');
+    const antes = useComemoracao.getState().n;
+    const user = userEvent.setup();
+    render(<Imprimir />);
+    await aguardarPdfs();
+    await user.click(botaoMedicao());
+    await waitFor(() => expect(useEstado.getState().pdfsSalvos.medicao).toBe(true));
+    expect(tocar).not.toHaveBeenCalled();
+    expect(useComemoracao.getState().n).toBe(antes);
+    await user.click(botaoCroqui());
+    await waitFor(() => expect(useEstado.getState().pdfsSalvos.croqui).toBe(true));
+    expect(tocar).toHaveBeenCalledTimes(1);
+    expect(tocar).toHaveBeenCalledWith('boom');
+    expect(useComemoracao.getState().n).toBe(antes + 1);
+    expect(useMensagens.getState().mensagem).toMatchObject({ tipo: 'info', texto: 'Fogo pronto! Os dois PDFs foram salvos.' });
+  });
+
+  it('aoConcluirImpressao chama o boom e a comemoração', () => {
+    const antes = useComemoracao.getState().n;
+    aoConcluirImpressao();
+    expect(tocar).toHaveBeenCalledWith('boom');
+    expect(useComemoracao.getState().n).toBe(antes + 1);
   });
 });

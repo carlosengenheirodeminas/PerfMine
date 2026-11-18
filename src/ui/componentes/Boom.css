@@ -1,0 +1,183 @@
+/* Comemoração do fogo pronto: desmonte de rocha em pixel art. Sem cor fixa: tudo vem dos tokens. */
+.pm-boom {
+  position: fixed;
+  /* só a área de trabalho: ao lado da cava, abaixo do céu, acima do rodapé */
+  left: var(--largura-cava, 280px);
+  top: 64px;
+  right: 0;
+  bottom: 24px;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  animation: pm-boom-vida 1200ms steps(1, end) both;
+}
+
+.pm-boom__palco {
+  position: relative;
+  width: 576px;
+  max-width: 100%;
+  animation: pm-boom-tremor 360ms steps(1, end) both;
+}
+
+.pm-boom__cena {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.pm-boom__texto {
+  position: absolute;
+  left: 50%;
+  top: -4%;
+  translate: -50% 0;
+  animation: pm-boom-texto 1100ms steps(1, end) both;
+  transform-origin: 50% 100%;
+}
+
+/* paleta da identidade (não muda entre temas, só o contorno dos sprites) */
+.pm-boom__k {
+  fill: var(--cor-sprite-contorno);
+}
+.pm-boom__l {
+  fill: var(--laterita);
+}
+.pm-boom__r {
+  fill: var(--rocha);
+}
+.pm-boom__c {
+  fill: var(--rocha-clara);
+}
+.pm-boom__d {
+  fill: var(--cor-estrato);
+}
+.pm-boom__y {
+  fill: var(--pepita);
+}
+.pm-boom__w {
+  fill: var(--cor-sobre-laterita);
+}
+
+/* fragmentos: sobem, vão para o lado e caem, em passos de pixel */
+.pm-boom__frag {
+  animation: pm-boom-frag 1000ms steps(10, end) both;
+  animation-delay: calc(var(--i) * 12ms);
+}
+
+.pm-boom__poeira {
+  transform-box: view-box;
+  animation: pm-boom-poeira 900ms steps(6, end) both;
+  animation-delay: calc(80ms + var(--i) * 60ms);
+}
+
+.pm-boom__clarao {
+  transform-box: view-box;
+  animation: pm-boom-clarao 220ms steps(1, end) both;
+}
+
+@keyframes pm-boom-frag {
+  0% {
+    transform: translate(0, 0);
+  }
+  40% {
+    transform: translate(calc(var(--dx) * 0.7), var(--py));
+  }
+  100% {
+    transform: translate(var(--dx), var(--fy));
+  }
+}
+
+@keyframes pm-boom-poeira {
+  0% {
+    transform: translate(0, 0) scale(0.3);
+  }
+  35% {
+    transform: translate(0, -4px) scale(1);
+  }
+  100% {
+    transform: translate(0, -12px) scale(1.5);
+  }
+}
+
+@keyframes pm-boom-clarao {
+  0% {
+    transform: scale(0.3);
+  }
+  35% {
+    transform: scale(1.1);
+  }
+  70% {
+    transform: scale(0.8);
+  }
+  100% {
+    transform: scale(0);
+  }
+}
+
+/* "BOOM!" estoura em saltos (0, 125%, 100%) e fica */
+@keyframes pm-boom-texto {
+  0% {
+    transform: scale(0);
+  }
+  12% {
+    transform: scale(1.25);
+  }
+  24% {
+    transform: scale(1);
+  }
+}
+
+/* a bancada treme nos primeiros 360 ms */
+@keyframes pm-boom-tremor {
+  0% {
+    transform: translate(0, 0);
+  }
+  12% {
+    transform: translate(-6px, 3px);
+  }
+  28% {
+    transform: translate(5px, -4px);
+  }
+  44% {
+    transform: translate(-4px, 2px);
+  }
+  62% {
+    transform: translate(3px, -2px);
+  }
+  80% {
+    transform: translate(0, 0);
+  }
+}
+
+/* piscadas no fim, em vez de esmaecer: o pixel não faz degradê */
+@keyframes pm-boom-vida {
+  0%,
+  78% {
+    opacity: 1;
+  }
+  84% {
+    opacity: 0;
+  }
+  90% {
+    opacity: 1;
+  }
+  96%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* sem movimento: um quadro parado, com os fragmentos no alto do arco */
+.pm-boom[data-animacao='parada'],
+.pm-boom[data-animacao='parada'] * {
+  animation: none !important;
+}
+
+.pm-boom[data-animacao='parada'] .pm-boom__frag {
+  transform: translate(calc(var(--dx) * 0.7), var(--py));
+}
+
+.pm-boom[data-animacao='parada'] .pm-boom__clarao {
+  transform: scale(0);
+}

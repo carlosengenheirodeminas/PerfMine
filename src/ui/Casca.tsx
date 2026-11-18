@@ -4,13 +4,17 @@ import { getCurrentWindow } from '@tauri-apps/api/window';
 import { gravarPreferencias, lerPreferencias } from '../plataforma/arquivos';
 import { abrirFogo, confirmarPerda, novoFogo, salvarFogo } from './acoes';
 import { acaoDoAtalho } from './atalhos';
+import { Boom } from './componentes/Boom';
 import { Botao } from './componentes/Botao';
 import { Fase } from './componentes/Fase';
+import { useComemoracao } from './comemoracao';
 import { useEstado } from './estado';
 import { FASES, fasesConcluidas } from './fases';
+import { iniciarGatilhos } from './gatilhos';
 import { useMensagens } from './mensagens';
 import { Lua, Nuvem, Perfuratriz, Sol } from './pixel';
 import { Sprite } from './pixel/Sprite';
+import { tocar } from './sons';
 import { aplicarTema } from './tema/tema';
 import './Casca.css';
 
@@ -79,21 +83,23 @@ function useAtalhosEJanela() {
   }, []);
 }
 
-/** Vira true no primeiro clique do usuário depois da montagem (mesmo que ele volte ao tema de antes). */
+/** Viram true no primeiro clique do usuário depois da montagem (mesmo que ele volte ao valor de antes). */
 let usuarioAlternou = false;
+let usuarioAlternouSom = false;
 
-/** Preferências são a fonte da verdade do tema; o localStorage é só a cópia para abrir sem piscar. */
-function useTema() {
+/** Preferências são a fonte da verdade do tema e do mudo; o localStorage é só a cópia do tema para abrir sem piscar. */
+function usePreferencias() {
   const tema = useEstado((s) => s.tema);
   useEffect(() => {
     let cancelado = false;
     usuarioAlternou = false;
+    usuarioAlternouSom = false;
     lerPreferencias()
       .then((p) => {
         if (cancelado) return;
         // se o usuário já alternou, a escolha dele vale mais que as preferências lidas tarde
-        if (usuarioAlternou) return;
-        if (p.tema !== useEstado.getState().tema) useEstado.setState({ tema: p.tema });
+        if (!usuarioAlternou && p.tema !== useEstado.getState().tema) useEstado.setState({ tema: p.tema });
+        if (!usuarioAlternouSom && p.mudo !== useEstado.getState().mudo) useEstado.setState({ mudo: p.mudo });
       })
       .catch(() => undefined);
     return () => {
@@ -116,12 +122,24 @@ async function alternarETemaGravar() {
   }
 }
 
+async function alternarSomEGravar() {
+  usuarioAlternouSom = true;
+  useEstado.getState().alternarMudo();
+  // "clique" é o feedback de que o som voltou; ao desligar, silêncio
+  if (!useEstado.getState().mudo) tocar('clique');
+  try {
+    const prefs = await lerPreferencias();
+    await gravarPreferencias({ ...prefs, mudo: useEstado.getState().mudo });
+  } catch (e) {
+    console.warn('Não foi possível gravar o som nas preferências.', e);
+  }
+}
+
 function Cabecalho() {
   const tela = useEstado((s) => s.tela);
   const fogo = useEstado((s) => s.projeto.fogo);
   const alterado = useEstado((s) => s.alterado);
   const mudo = useEstado((s) => s.mudo);
-  const alternarMudo = useEstado((s) => s.alternarMudo);
   const tema = useEstado((s) => s.tema);
   const escuro = tema === 'escuro';
   const irPara = useEstado((s) => s.irPara);
@@ -168,7 +186,7 @@ function Cabecalho() {
           className="pm-topo__som"
           aria-pressed={mudo}
           aria-label={mudo ? 'Som desligado' : 'Som ligado'}
-          onClick={alternarMudo}
+          onClick={() => void alternarSomEGravar()}
         >
           <Sprite mapa={mudo ? SOM_MUDO : SOM_LIGADO} escala={2} />
         </Botao>
@@ -203,7 +221,10 @@ function Cava() {
               titulo={f.titulo}
               ativa={tela === f.tela}
               concluida={aberto && concluidas[f.tela]}
-              onClick={() => irPara(f.tela)}
+              onClick={() => {
+                tocar('clique');
+                irPara(f.tela);
+              }}
             />
             {tela === f.tela && (
               <span className="pm-banco__perfuratriz">
@@ -239,7 +260,9 @@ function Mensagens() {
 
 export function Casca({ children }: { children: ReactNode }) {
   useAtalhosEJanela();
-  useTema();
+  usePreferencias();
+  useEffect(() => iniciarGatilhos(), []);
+  const comemoracao = useComemoracao((s) => s.n);
   return (
     <div className="pm-casca">
       <Cabecalho />
@@ -250,6 +273,7 @@ export function Casca({ children }: { children: ReactNode }) {
           {children}
         </main>
       </div>
+      <Boom disparo={comemoracao} />
       <footer className="pm-estratos" aria-hidden="true" />
     </div>
   );

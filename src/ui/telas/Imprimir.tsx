@@ -8,6 +8,7 @@ import type { Projeto } from '../../core/tipos';
 import type { Folha } from '../../geo/escala';
 import { Botao } from '../componentes/Botao';
 import { Painel } from '../componentes/Painel';
+import { comemorar } from '../comemoracao';
 import { useCalculos, useEstado } from '../estado';
 import type { PdfsSalvos } from '../estado';
 import {
@@ -20,6 +21,7 @@ import {
   percentualFonte,
   textoSobreposicao,
 } from '../imprimir/regras';
+import { tocarGatilho } from '../gatilhos';
 import { useMensagens } from '../mensagens';
 import { mapeamentoDaImagem } from '../mapa/imagem';
 import { useImagemExibivel } from '../mapa/useImagemExibivel';
@@ -58,12 +60,11 @@ const revogar = (s: Saida | null) => {
 
 const pronto = (bytes: ArrayBuffer): PdfPronto => ({ bytes, url: URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' })) });
 
-/**
- * Ponto de partida da Tarefa 20: chamado quando os DOIS PDFs do fogo aberto já foram salvos.
- * É aqui que o "boom" (som e comemoração) deve ser disparado.
- */
+/** Chamado quando os DOIS PDFs do fogo aberto já foram salvos (sem erro crítico): boom, animação e aviso. */
 export function aoConcluirImpressao(): void {
-  // Tarefa 20: tocar o "boom" aqui.
+  tocarGatilho('boom');
+  comemorar();
+  useMensagens.getState().avisar({ tipo: 'info', texto: 'Fogo pronto! Os dois PDFs foram salvos.' });
 }
 
 /**

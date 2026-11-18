@@ -4,7 +4,9 @@ import { escolherPlanilha, lerBinario } from '../plataforma/arquivos';
 import { importarArquivo, importarTexto } from '../saidas/importacao';
 import type { ResultadoImportacao } from '../saidas/importacao';
 import { create } from 'zustand';
+import { validarFuros, validarParametros } from '../core/validacao';
 import { useEstado } from './estado';
+import { tocarGatilho } from './gatilhos';
 import { useMensagens } from './mensagens';
 
 const MAX_LINHAS_LISTADAS = 15;
@@ -50,7 +52,11 @@ function aplicar(r: ResultadoImportacao, substituir: boolean): number {
     return 0;
   }
   const { projeto, definirFuros } = useEstado.getState();
-  definirFuros(substituir ? r.furos : [...projeto.furos, ...r.furos]);
+  const furos = substituir ? r.furos : [...projeto.furos, ...r.furos];
+  // O som vem antes de gravar os furos: assim ele vale no lugar do "fase" ou do "erro" que a mudança de estado dispararia.
+  const comErro = [...validarFuros(furos, projeto.fogo), ...validarParametros(projeto.fogo)].some((p) => p.nivel === 'erro');
+  tocarGatilho(comErro ? 'erro' : 'moeda');
+  definirFuros(furos);
   avisar({ tipo: 'info', texto: mensagemImportacao(r) });
   piscar();
   return r.furos.length;
