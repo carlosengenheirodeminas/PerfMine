@@ -2,7 +2,7 @@ import { temErroCritico, validarFuros } from '../core/validacao';
 import { conferirFuro } from '../core/conferencia';
 import { profundidadeObjetiva } from '../core/furos';
 import type { Projeto } from '../core/tipos';
-import type { Tela } from './estado';
+import type { PdfsSalvos, Tela } from './estado';
 
 export type TelaFase = Exclude<Tela, 'inicio'>;
 
@@ -21,7 +21,10 @@ export const FASES: readonly DefinicaoFase[] = [
 ];
 
 /** Quais fases estão concluídas, a partir do projeto aberto. */
-export function fasesConcluidas(p: Projeto): Record<TelaFase, boolean> {
+export function fasesConcluidas(
+  p: Projeto,
+  pdfsSalvos: PdfsSalvos = { medicao: false, croqui: false },
+): Record<TelaFase, boolean> {
   const { fogo, furos } = p;
   const temFuros = furos.length > 0;
   return {
@@ -33,6 +36,6 @@ export function fasesConcluidas(p: Projeto): Record<TelaFase, boolean> {
       furos.every(
         (f) => conferirFuro(profundidadeObjetiva(f, fogo), f.perf, f.desmonte, fogo.tolerancia).status !== 'nao_medido',
       ),
-    imprimir: false, // as Tarefas 19 e 20 passam a marcar quando os PDFs forem gerados
+    imprimir: pdfsSalvos.medicao && pdfsSalvos.croqui,
   };
 }

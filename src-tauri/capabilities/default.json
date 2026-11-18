@@ -115,6 +115,14 @@
       ]
     },
     {
+      "identifier": "fs:allow-write-file",
+      "allow": [
+        {
+          "path": "**/*.[pP][dD][fF]"
+        }
+      ]
+    },
+    {
       "identifier": "fs:allow-rename",
       "allow": [
         {

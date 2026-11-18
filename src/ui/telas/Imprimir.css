@@ -1,0 +1,253 @@
+/* Tela Imprimir: controles à esquerda, pré-visualização do PDF ocupando o resto da janela. */
+.pm-imp {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+
+.pm-trabalho:has(.pm-imp) {
+  display: flex;
+  flex-direction: column;
+}
+
+.pm-imp .pm-tela__cab {
+  margin-bottom: 16px;
+}
+
+.pm-imp__corpo {
+  display: grid;
+  grid-template-columns: 272px minmax(0, 1fr);
+  gap: 20px;
+  flex: 1;
+  min-height: 0;
+  align-items: stretch;
+}
+
+.pm-imp--compacto .pm-tela__cab {
+  margin-bottom: 10px;
+}
+
+.pm-imp--compacto .pm-imp__corpo {
+  grid-template-columns: 236px minmax(0, 1fr);
+  gap: 14px;
+}
+
+.pm-imp__controles {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  min-width: 0;
+}
+
+.pm-imp--compacto .pm-imp__controles {
+  gap: 12px;
+}
+
+.pm-imp__ajustes,
+.pm-imp__salvar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 14px 14px;
+}
+
+.pm-imp--compacto .pm-imp__ajustes,
+.pm-imp--compacto .pm-imp__salvar {
+  gap: 8px;
+  padding: 8px 12px 10px;
+}
+
+.pm-imp__salvar .pm-botao {
+  white-space: normal;
+  text-align: left;
+  line-height: 1.5;
+}
+
+.pm-imp__grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.pm-imp__grupo legend,
+.pm-imp__legenda {
+  padding: 0;
+  font: 700 var(--texto-13) / var(--altura-linha) var(--fonte-texto);
+  color: var(--cor-texto-2);
+}
+
+/* Escolha entre poucas opções: faixa de botões colados, a marcada em laterita */
+.pm-imp__seg {
+  display: flex;
+}
+
+.pm-imp__opcao {
+  position: relative;
+  flex: 1;
+  display: flex;
+  cursor: pointer;
+}
+
+.pm-imp__opcao input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: inherit;
+}
+
+.pm-imp__opcao span {
+  flex: 1;
+  text-align: center;
+  padding: 8px 6px;
+  border: var(--borda);
+  margin-left: calc(var(--largura-contorno) * -1);
+  background: var(--cor-campo);
+  color: var(--cor-texto);
+  font: 700 var(--texto-15) / 1.2 var(--fonte-texto);
+}
+
+.pm-imp__opcao:first-child span {
+  margin-left: 0;
+}
+
+.pm-imp__opcao input:checked + span {
+  background: var(--laterita);
+  color: var(--cor-sobre-laterita);
+}
+
+.pm-imp__opcao input:focus-visible + span {
+  box-shadow: var(--anel-foco);
+  position: relative;
+  z-index: 1;
+}
+
+.pm-imp__opcao--off {
+  cursor: not-allowed;
+}
+
+.pm-imp__opcao--off span {
+  opacity: 0.55;
+}
+
+.pm-imp__nota {
+  margin: 0;
+  font: var(--texto-13) / var(--altura-linha) var(--fonte-texto);
+  color: var(--cor-texto-2);
+}
+
+.pm-imp__nota--alerta {
+  color: var(--cor-texto);
+  padding: 6px 8px;
+  border: 2px solid var(--status-raso);
+  background: var(--cor-placa-alt);
+}
+
+.pm-imp__fonte {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pm-imp__fonte .pm-botao {
+  min-width: 48px;
+  padding: 8px 6px;
+}
+
+.pm-imp__percentual {
+  flex: 1;
+  text-align: center;
+  font: 700 var(--texto-18) / 1 var(--fonte-texto);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Pré-visualização */
+.pm-imp__previa {
+  min-width: 0;
+  min-height: 0;
+}
+
+.pm-imp__abas {
+  display: flex;
+  border-bottom: var(--borda);
+  background: var(--cor-placa-alt);
+}
+
+.pm-imp__aba {
+  padding: 8px 14px;
+  border: 0;
+  border-right: var(--borda);
+  background: transparent;
+  color: var(--cor-texto);
+  font: 700 var(--texto-15) / 1.2 var(--fonte-texto);
+  cursor: pointer;
+}
+
+.pm-imp__aba[aria-selected='true'] {
+  background: var(--cor-placa);
+  box-shadow: inset 0 -4px 0 var(--laterita);
+}
+
+.pm-imp__aba:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--cor-sombra);
+}
+
+.pm-imp__quadro {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  background: var(--cor-placa-alt);
+}
+
+.pm-imp__pdf {
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border: 0;
+  background: var(--cor-placa-alt);
+}
+
+.pm-imp__pdf--velho {
+  opacity: 0.55;
+}
+
+.pm-imp__vazio {
+  margin: auto;
+  padding: 16px;
+  color: var(--cor-texto-2);
+  font: var(--texto-15) / var(--altura-linha) var(--fonte-texto);
+}
+
+.pm-imp__bloqueio {
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  max-width: 52ch;
+}
+
+.pm-imp__erro {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  padding: 12px 14px;
+  border: var(--borda);
+  border-left: 10px solid var(--status-nao-perfurado);
+  background: var(--cor-placa);
+}
+
+.pm-imp__erro p {
+  margin: 0;
+  font: 700 var(--texto-15) / var(--altura-linha) var(--fonte-texto);
+}

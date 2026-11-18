@@ -189,7 +189,8 @@ function Cava() {
   const tela = useEstado((s) => s.tela);
   const projeto = useEstado((s) => s.projeto);
   const irPara = useEstado((s) => s.irPara);
-  const concluidas = fasesConcluidas(projeto);
+  const pdfsSalvos = useEstado((s) => s.pdfsSalvos);
+  const concluidas = fasesConcluidas(projeto, pdfsSalvos);
   const aberto = tela !== 'inicio';
 
   return (

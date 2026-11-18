@@ -21,7 +21,7 @@ function fogoDoGabarito() {
 }
 
 beforeEach(() => {
-  useEstado.setState({ projeto: novoProjeto(), caminho: null, alterado: false, tela: 'inicio', mudo: false, tema: 'claro' });
+  useEstado.setState({ projeto: novoProjeto(), caminho: null, alterado: false, tela: 'inicio', mudo: false, tema: 'claro', pdfsSalvos: { medicao: false, croqui: false } });
 });
 
 describe('estado do app', () => {
@@ -149,5 +149,43 @@ describe('tema inicial do estado', () => {
     vi.resetModules();
     const { useEstado: novo } = await import('./estado');
     expect(novo.getState().tema).toBe('escuro');
+  });
+});
+
+describe('PDFs salvos (estado de sessão, fase 1-5)', () => {
+  it('marcarPdfSalvo marca um de cada vez e não altera o projeto', () => {
+    const antes = useEstado.getState().projeto;
+    useEstado.getState().marcarPdfSalvo('medicao');
+    expect(useEstado.getState().pdfsSalvos).toEqual({ medicao: true, croqui: false });
+    useEstado.getState().marcarPdfSalvo('croqui');
+    expect(useEstado.getState().pdfsSalvos).toEqual({ medicao: true, croqui: true });
+    expect(useEstado.getState().projeto).toBe(antes);
+    expect(useEstado.getState().alterado).toBe(false);
+  });
+
+  it('zera ao Novo, ao Abrir e quando o projeto muda depois de salvar', () => {
+    const marcar = () => {
+      useEstado.getState().marcarPdfSalvo('medicao');
+      useEstado.getState().marcarPdfSalvo('croqui');
+    };
+    const zerado = { medicao: false, croqui: false };
+    marcar();
+    useEstado.getState().novo();
+    expect(useEstado.getState().pdfsSalvos).toEqual(zerado);
+    marcar();
+    useEstado.getState().carregar(novoProjeto(), 'C:/x.perf');
+    expect(useEstado.getState().pdfsSalvos).toEqual(zerado);
+    marcar();
+    useEstado.getState().atualizarFogo({ numero: '9' });
+    expect(useEstado.getState().pdfsSalvos).toEqual(zerado);
+    marcar();
+    useEstado.getState().atualizarEscalaFonte(1.1);
+    expect(useEstado.getState().pdfsSalvos).toEqual(zerado);
+  });
+
+  it('atualizarEscalaFonte grava em croqui.escalaFonte e marca alterado', () => {
+    useEstado.getState().atualizarEscalaFonte(0.9);
+    expect(useEstado.getState().projeto.croqui.escalaFonte).toBe(0.9);
+    expect(useEstado.getState().alterado).toBe(true);
   });
 });

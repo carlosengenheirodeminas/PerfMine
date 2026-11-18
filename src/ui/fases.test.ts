@@ -55,7 +55,11 @@ describe('fasesConcluidas', () => {
     expect(fasesConcluidas(medido).medicao).toBe(true);
   });
 
-  it('1-5 Imprimir nunca está concluída por enquanto', () => {
-    expect(fasesConcluidas(novoProjeto()).imprimir).toBe(false);
+  it('1-5 Imprimir: só quando os dois PDFs foram salvos nesta sessão', () => {
+    const p = novoProjeto();
+    expect(fasesConcluidas(p).imprimir).toBe(false);
+    expect(fasesConcluidas(p, { medicao: true, croqui: false }).imprimir).toBe(false);
+    expect(fasesConcluidas(p, { medicao: false, croqui: true }).imprimir).toBe(false);
+    expect(fasesConcluidas(p, { medicao: true, croqui: true }).imprimir).toBe(true);
   });
 });

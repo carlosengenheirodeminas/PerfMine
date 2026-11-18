@@ -4,6 +4,7 @@ vi.mock('@tauri-apps/plugin-fs', () => ({
   readTextFile: vi.fn(),
   readFile: vi.fn(),
   writeTextFile: vi.fn(),
+  writeFile: vi.fn(),
   rename: vi.fn(),
   mkdir: vi.fn(),
 }));
@@ -17,7 +18,7 @@ vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn() }));
 import * as fs from '@tauri-apps/plugin-fs';
 import * as dialog from '@tauri-apps/plugin-dialog';
 import { invoke } from '@tauri-apps/api/core';
-import { abrirProjeto, salvarProjeto, lerBinario, escolherImagem, arquivoInicial } from './arquivos';
+import { abrirProjeto, salvarProjeto, salvarPdf, lerBinario, escolherImagem, arquivoInicial } from './arquivos';
 import { novoProjeto, serializarProjeto, ErroProjeto } from '../core/projeto';
 
 const escritas = () => vi.mocked(fs.writeTextFile).mock.calls;
@@ -156,5 +157,36 @@ describe('binarios, imagens e arquivo inicial', () => {
     expect(invoke).toHaveBeenCalledWith('arquivo_inicial');
     vi.mocked(invoke).mockResolvedValue(null);
     expect(await arquivoInicial()).toBeNull();
+  });
+});
+
+describe('salvarPdf', () => {
+  it('abre o diálogo com filtro PDF e o nome sugerido, grava os bytes e devolve o caminho', async () => {
+    vi.mocked(dialog.save).mockResolvedValue('C:/x/Fogo_1_Croqui.pdf');
+    vi.mocked(fs.writeFile).mockResolvedValue(undefined);
+    const bytes = new Uint8Array([37, 80, 68, 70]);
+    const r = await salvarPdf(bytes, 'Fogo_1_Croqui.pdf');
+    expect(r).toBe('C:/x/Fogo_1_Croqui.pdf');
+    expect(dialog.save).toHaveBeenCalledWith({
+      defaultPath: 'Fogo_1_Croqui.pdf',
+      filters: [{ name: 'PDF', extensions: ['pdf'] }],
+    });
+    expect(fs.writeFile).toHaveBeenCalledWith('C:/x/Fogo_1_Croqui.pdf', bytes);
+  });
+
+  it('aceita ArrayBuffer e acrescenta .pdf quando falta', async () => {
+    vi.mocked(dialog.save).mockResolvedValue('C:/x/saida');
+    vi.mocked(fs.writeFile).mockResolvedValue(undefined);
+    const buf = new Uint8Array([1, 2, 3]).buffer;
+    expect(await salvarPdf(buf, 'a.pdf')).toBe('C:/x/saida.pdf');
+    const [caminho, dados] = vi.mocked(fs.writeFile).mock.calls[0];
+    expect(caminho).toBe('C:/x/saida.pdf');
+    expect(Array.from(dados as Uint8Array)).toEqual([1, 2, 3]);
+  });
+
+  it('cancelar o diálogo devolve null e não grava nada', async () => {
+    vi.mocked(dialog.save).mockResolvedValue(null);
+    expect(await salvarPdf(new Uint8Array([1]), 'a.pdf')).toBeNull();
+    expect(fs.writeFile).not.toHaveBeenCalled();
   });
 });

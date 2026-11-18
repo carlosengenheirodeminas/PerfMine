@@ -1,5 +1,5 @@
 import { open, save } from '@tauri-apps/plugin-dialog';
-import { mkdir, readFile, readTextFile, rename, writeTextFile } from '@tauri-apps/plugin-fs';
+import { mkdir, readFile, readTextFile, rename, writeFile, writeTextFile } from '@tauri-apps/plugin-fs';
 import { appConfigDir, join } from '@tauri-apps/api/path';
 import { invoke } from '@tauri-apps/api/core';
 import { EXTENSAO_PROJETO, lerProjeto, serializarProjeto } from '../core/projeto';
@@ -75,6 +75,15 @@ export async function salvarProjeto(projeto: Projeto, caminho?: string): Promise
   if (!alvo.toLowerCase().endsWith('.' + EXTENSAO_PROJETO)) alvo += '.' + EXTENSAO_PROJETO;
   await gravarAtomico(alvo, texto);
   await registrarRecente(alvo);
+  return alvo;
+}
+
+/** Salva um PDF já gerado. Devolve o caminho gravado, ou null se o usuário cancelou o diálogo. */
+export async function salvarPdf(bytes: ArrayBuffer | Uint8Array, nomeSugerido: string): Promise<string | null> {
+  const escolhido = await save({ defaultPath: nomeSugerido, filters: [{ name: 'PDF', extensions: ['pdf'] }] });
+  if (!escolhido) return null;
+  const alvo = /\.pdf$/i.test(escolhido) ? escolhido : escolhido + '.pdf';
+  await writeFile(alvo, bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes));
   return alvo;
 }
 

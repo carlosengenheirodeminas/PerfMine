@@ -15,6 +15,14 @@ import type { Tema } from './tema/tema';
 
 export type Tela = 'inicio' | 'dados' | 'furos' | 'mapa' | 'medicao' | 'imprimir';
 
+/** Quais PDFs do fogo aberto já foram salvos nesta sessão. Nunca vai para o .perf. */
+export interface PdfsSalvos {
+  medicao: boolean;
+  croqui: boolean;
+}
+
+const SEM_PDFS: PdfsSalvos = { medicao: false, croqui: false };
+
 export interface EstadoApp {
   projeto: Projeto;
   caminho: string | null;
@@ -22,6 +30,8 @@ export interface EstadoApp {
   /** Sobe a cada fogo novo ou aberto; quem guarda estado de um fogo específico usa para se descartar. */
   geracao: number;
   tela: Tela;
+  /** Fase 1-5 concluída = os dois true. Zera ao Novo/Abrir e quando o projeto muda. */
+  pdfsSalvos: PdfsSalvos;
   mudo: boolean;
   tema: Tema;
   novo(): void;
@@ -34,6 +44,10 @@ export interface EstadoApp {
   atualizarMedicaoIndice(indice: number, campo: 'perf' | 'desmonte', valor: number | null): void;
   definirPoligono(v: PontoUTM[], automatico: boolean): void;
   definirImagem(i: Projeto['imagem']): void;
+  /** Escala das fontes do croqui (`croqui.escalaFonte`); quem chama já limita a faixa. */
+  atualizarEscalaFonte(escala: number): void;
+  /** Chamado pela tela Imprimir quando um PDF é gravado em disco. */
+  marcarPdfSalvo(qual: keyof PdfsSalvos): void;
   irPara(t: Tela): void;
   /** Campo de inclinação que Dados do fogo deve focar ao abrir (vindo de um problema na tela Furos). */
   focoInclinacao: BlocoInclinacao | null;
@@ -48,6 +62,7 @@ export const useEstado = create<EstadoApp>((set) => ({
   alterado: false,
   geracao: 0,
   tela: 'inicio',
+  pdfsSalvos: SEM_PDFS,
   mudo: false,
   tema: temaInicial(),
   novo: () => set((s) => ({ projeto: novoProjeto(), caminho: null, alterado: false, geracao: s.geracao + 1 })),
@@ -75,12 +90,22 @@ export const useEstado = create<EstadoApp>((set) => ({
   definirPoligono: (vertices, automatico) =>
     set((s) => ({ projeto: { ...s.projeto, poligonoFogo: { automatico, vertices } }, alterado: true })),
   definirImagem: (imagem) => set((s) => ({ projeto: { ...s.projeto, imagem }, alterado: true })),
+  atualizarEscalaFonte: (escalaFonte) =>
+    set((s) => ({ projeto: { ...s.projeto, croqui: { ...s.projeto.croqui, escalaFonte } }, alterado: true })),
+  marcarPdfSalvo: (qual) => set((s) => ({ pdfsSalvos: { ...s.pdfsSalvos, [qual]: true } })),
   irPara: (tela) => set({ tela }),
   focoInclinacao: null,
   pedirFocoInclinacao: (b) => set({ focoInclinacao: b }),
   alternarMudo: () => set((s) => ({ mudo: !s.mudo })),
   alternarTema: () => set((s) => ({ tema: s.tema === 'escuro' ? 'claro' : 'escuro' })),
 }));
+
+// Qualquer mudança no projeto (novo, aberto ou editado) invalida os PDFs já salvos.
+useEstado.subscribe((atual, anterior) => {
+  if (atual.projeto !== anterior.projeto && (atual.pdfsSalvos.medicao || atual.pdfsSalvos.croqui)) {
+    useEstado.setState({ pdfsSalvos: SEM_PDFS });
+  }
+});
 
 export interface Calculos {
   tipos: TipoFuro[];
