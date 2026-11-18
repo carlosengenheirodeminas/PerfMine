@@ -7,7 +7,7 @@ import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { svg2pdf } from 'svg2pdf.js';
 import type { ResultadoConferencia } from '../core/conferencia';
-import { ROTULO_TIPO, ROTULO_TIPO_CURTO } from '../core/furos';
+import { inclinacaoDoFuro, ROTULO_TIPO, ROTULO_TIPO_CURTO } from '../core/furos';
 import type { PontoUTM, Projeto, TipoFuro } from '../core/tipos';
 import type { Folha, Layout } from '../geo/escala';
 import { CroquiSvg } from '../ui/croqui/CroquiSvg';
@@ -15,6 +15,7 @@ import { ESTILO_PADRAO, estiloComEscala } from '../ui/croqui/estiloCroqui';
 import { calcularGrade } from '../ui/croqui/grade';
 import { calcularQuadro, layoutDoCroqui, sobreposicoesDoCroqui } from '../ui/croqui/quadro';
 import { FormaTipo } from '../ui/componentes/SimboloTipo';
+import { formatarInclinacao } from '../ui/formatos';
 import { matrizSvg } from '../ui/mapa/imagem';
 import type { Mapeamento } from '../ui/mapa/imagem';
 import { ajustarTexto, dataBR, numeroBR } from './pdfMedicao';
@@ -96,6 +97,10 @@ export const FONTE_VALOR_MAX = 9;
 export const FONTE_VALOR_MIN = 6.5;
 const PAD_CARIMBO = 1.2;
 
+/** Corpo (pt) da linha de inclinações do carimbo; os três textos cabem lado a lado, um por coluna. */
+export const FONTE_INCLINACAO_CARIMBO = 6.5;
+const ALTURA_LINHA_INCLINACAO = 5;
+
 export interface CampoCarimbo {
   rotulo: string;
   valor: string;
@@ -114,6 +119,16 @@ export function camposCarimbo(projeto: Projeto, totalFuros: number, escala: numb
     { rotulo: 'Turno', valor: f.turno },
     { rotulo: 'Total de furos', valor: String(totalFuros) },
     { rotulo: 'Escala', valor: `1:${escala}` },
+  ];
+}
+
+/** Última linha do carimbo: a inclinação de cada bloco, ex.: "Incl. produção 15°". */
+export function inclinacoesCarimbo(projeto: Projeto): string[] {
+  const f = projeto.fogo;
+  return [
+    `Incl. produção ${formatarInclinacao(f.producao.inclinacao)}`,
+    `Incl. regularização ${formatarInclinacao(f.regularizacao.inclinacao)}`,
+    `Incl. amortecimento ${formatarInclinacao(f.amortecimento.inclinacao)}`,
   ];
 }
 
@@ -145,7 +160,7 @@ function desenharCarimbo(doc: jsPDF, r: Ret, projeto: Projeto, totalFuros: numbe
 
   const campos = camposCarimbo(projeto, totalFuros, escala);
   const larg = r.w / 3;
-  const alt = (r.h - altTitulo) / 3;
+  const alt = (r.h - altTitulo - ALTURA_LINHA_INCLINACAO) / 3;
   campos.forEach((c, i) => {
     const col = i % 3;
     const lin = Math.floor(i / 3);
@@ -162,6 +177,18 @@ function desenharCarimbo(doc: jsPDF, r: Ret, projeto: Projeto, totalFuros: numbe
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(fonte);
     doc.text(texto, x + PAD_CARIMBO, y + alt - 1.5);
+  });
+
+  // linha das inclinações: um texto simples por coluna
+  const yi = r.y + altTitulo + 3 * alt;
+  doc.setLineWidth(0.2);
+  doc.line(r.x, yi, r.x + r.w, yi);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(FONTE_INCLINACAO_CARIMBO);
+  inclinacoesCarimbo(projeto).forEach((t, col) => {
+    const x = r.x + col * larg;
+    if (col > 0) doc.line(x, yi, x, yi + ALTURA_LINHA_INCLINACAO);
+    doc.text(ajustarTexto(doc, t, larg - 2 * PAD_CARIMBO), x + PAD_CARIMBO, yi + ALTURA_LINHA_INCLINACAO - 1.5);
   });
 }
 
@@ -206,7 +233,7 @@ async function desenharLegenda(doc: jsPDF, r: Ret, raioMm: number) {
   doc.setFontSize(FONTE_LEGENDA);
   TIPOS.forEach((t, i) => doc.text(ROTULO_TIPO[t], r.x + 7.5, y0 + i * PASSO_LEGENDA));
   doc.setFontSize(6);
-  doc.text('Rótulo: furo e prof. objetiva (m)', r.x + 2, r.y + r.h - 1.6);
+  doc.text('Rótulo: furo e comprimento (m)', r.x + 2, r.y + r.h - 1.6);
 }
 
 const BARRAS_M = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000];
@@ -373,8 +400,8 @@ const Y_TABELA = 24;
 const MARGEM_INFERIOR_TABELA = 14;
 const FOLGA_BLOCOS = 6;
 const MARGEM_TABELA = 8;
-/** Larguras-base (mm, somam 94 = bloco da A4) de Furo | Tipo | Norte | Leste | Cota | Prof. objetiva. */
-const LARGURAS_A4 = [12, 21, 19, 17, 13, 12];
+/** Larguras-base (mm, somam 94 = bloco da A4) de Furo | Tipo | Norte | Leste | Cota | Incl. | Comprimento. */
+const LARGURAS_A4 = [11, 18.4, 15, 13.6, 10.6, 8, 17.4];
 
 export function colunasTabela(folha: Folha) {
   const pagina = FOLHAS_MM[folha];
@@ -386,7 +413,7 @@ export function colunasTabela(folha: Folha) {
     folga: FOLGA_BLOCOS,
     bloco,
     larguras: LARGURAS_A4.map((l) => (l * bloco) / soma),
-    padH: 1,
+    padH: 0.8,
     fonteTitulo: 6.5,
     fonteCorpo: 7,
   };
@@ -435,11 +462,11 @@ function paginasDeCoordenadas(doc: jsPDF, projeto: Projeto, calc: CalculosCroqui
       const corpo: string[][] = [];
       for (let i = ini; i < fim; i++) {
         const f = projeto.furos[i];
-        corpo.push([f.nome, ROTULO_TIPO_CURTO[calc.tipos[i]], coordenada(f.norte, 2), coordenada(f.leste, 2), coordenada(f.cota, 2), numeroBR(calc.profundidades[i], 1, false)]);
+        corpo.push([f.nome, ROTULO_TIPO_CURTO[calc.tipos[i]], coordenada(f.norte, 2), coordenada(f.leste, 2), coordenada(f.cota, 2), formatarInclinacao(inclinacaoDoFuro(f, projeto.fogo)), numeroBR(calc.profundidades[i], 1, false)]);
       }
       const esq = c.margem + b * (c.bloco + c.folga);
       autoTable(doc, {
-        head: [['Furo', 'Tipo', 'Norte', 'Leste', 'Cota', 'Prof.\nobjetiva']],
+        head: [['Furo', 'Tipo', 'Norte', 'Leste', 'Cota', 'Incl.', 'Comprimento']],
         body: corpo,
         startY: Y_TABELA,
         margin: { left: esq, right: c.pagina.w - esq - c.bloco, top: Y_TABELA, bottom: MARGEM_INFERIOR_TABELA },
@@ -461,6 +488,7 @@ function paginasDeCoordenadas(doc: jsPDF, projeto: Projeto, calc: CalculosCroqui
           3: { cellWidth: c.larguras[3], halign: 'right' },
           4: { cellWidth: c.larguras[4], halign: 'right' },
           5: { cellWidth: c.larguras[5], halign: 'center' },
+          6: { cellWidth: c.larguras[6], halign: 'center' },
         },
       });
     }

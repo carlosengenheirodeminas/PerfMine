@@ -147,7 +147,7 @@
 **Interfaces:**
 - Consome: `alturas` e `profundidades` (comprimento) de `useCalculos()`, que entram nos geradores pelo parâmetro `calc` atual; `fogo.*.inclinacao`.
 
-- [ ] **Passo 1: Testes que falham** (gabarito; produção 15°, amortecimento 10°, regularização 0°)
+- [x] **Passo 1: Testes que falham** (gabarito; produção 15°, amortecimento 10°, regularização 0°)
   - Planilha de Medição:
     - `output()` contém `"Inclinação"`, `"15°"` (bloco Produção), `"10°"` (bloco Amortecimento) e `"0°"` (Regularização);
     - a "Perfuração objetiva (m)" do cabeçalho é `346,1`;
@@ -157,10 +157,10 @@
     - a tabela de coordenadas tem as colunas `Incl.` e `Comprimento`, e o furo 1 aparece com `15°` e `11,2`;
     - o rótulo de profundidade do furo 1 no desenho é `11,2`.
   - Com os três blocos a 0°, os testes de PDF já existentes continuam passando sem alteração.
-- [ ] **Passo 2:** Rodar → FALHA.
-- [ ] **Passo 3:** Implementar:
+- [x] **Passo 2:** Rodar → FALHA.
+- [x] **Passo 3:** Implementar:
   - Na Planilha de Medição, a linha "Inclinação" entra nos blocos Produção e Amortecimento, e uma linha "Regularização (RC/RB): incl. X°" entra no bloco Produção.
   - No croqui, se a tabela de coordenadas não couber mais em 2 blocos por página, reduzir a fonte da tabela em até 1 pt antes de criar uma página extra.
   - A calibração de rótulos da Tarefa 18 não muda: os rótulos continuam com 1 casa decimal.
-- [ ] **Passo 4:** Rodar `npm test` e `npm run test:visual` → passando. Gerar os dois PDFs do gabarito com produção a 15° e conferir visualmente.
-- [ ] **Passo 5:** Commit: `feat(saidas): inclinação nos PDFs da Planilha de Medição e do Croqui`.
+- [x] **Passo 4:** Rodar `npm test` e `npm run test:visual` → passando. Gerar os dois PDFs do gabarito com produção a 15° e conferir visualmente.
+- [x] **Passo 5:** Commit: `feat(saidas): inclinação nos PDFs da Planilha de Medição e do Croqui`.

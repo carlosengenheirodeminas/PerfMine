@@ -8,6 +8,7 @@ import { layoutDoCroqui, sobreposicoesDoCroqui } from '../ui/croqui/quadro';
 import { larguraTextoMm } from '../ui/croqui/rotulos';
 import { fogoGabarito } from '../ui/croqui/gabaritoParaTeste';
 import {
+  FONTE_INCLINACAO_CARIMBO,
   FONTE_ROTULO_CARIMBO,
   FONTE_VALOR_MIN,
   LINHAS_POR_BLOCO,
@@ -16,6 +17,7 @@ import {
   colunasTabela,
   gerarPdfCroqui,
   geometriaCroqui,
+  inclinacoesCarimbo,
   selecionarRotulosGrade,
 } from './pdfCroqui';
 
@@ -86,16 +88,75 @@ describe('gerarPdfCroqui', () => {
     expect(paginas(doc)).toHaveLength(n);
   });
 
-  it('colunas da tabela: Furo, Tipo, Norte, Leste, Cota e Prof. objetiva; sem milhar, vírgula decimal', async () => {
+  it('colunas da tabela: Furo, Tipo, Norte, Leste, Cota, Incl. e Comprimento; sem milhar, vírgula decimal', async () => {
     const { projeto, calc } = caso('gabarito');
     const { doc } = await gerarPdfCroqui(projeto, calc, { fundo: 'branco', folha: 'A4' });
     const tabela = paginas(doc)[1];
-    for (const t of ['Furo', 'Tipo', 'Norte', 'Leste', 'Cota', 'Prof.', 'objetiva', 'Reg. praça', 'Amortecimento', 'Produção']) {
+    for (const t of ['Furo', 'Tipo', 'Norte', 'Leste', 'Cota', 'Incl.', 'Comprimento', 'Reg. praça', 'Amortecimento', 'Produção']) {
       expect(tabela, t).toContain(`(${t}) Tj`);
     }
     expect(tabela).toMatch(/\(8273116,00\) Tj/);
     expect(tabela).not.toMatch(/\(8\.273\.116/);
     expect(tabela).toMatch(/\(\d{3}\.?\d*,\d{2}\) Tj/);
+  });
+
+  describe('inclinação', () => {
+    const casoInclinado = () => {
+      const c = montarCaso(casos.find((x) => x.nome.startsWith('gabarito'))!);
+      const fogo = {
+        ...c.projeto.fogo,
+        producao: { ...c.projeto.fogo.producao, inclinacao: 15 },
+        amortecimento: { ...c.projeto.fogo.amortecimento, inclinacao: 10 },
+        regularizacao: { inclinacao: 0 },
+      };
+      return montarCaso({ nome: 'gabarito inclinado', furos: c.projeto.furos, fogo });
+    };
+
+    it('o carimbo traz a inclinação de produção, regularização e amortecimento', async () => {
+      const { projeto, calc } = casoInclinado();
+      const { doc } = await gerarPdfCroqui(projeto, calc, { fundo: 'branco', folha: 'A4' });
+      const p1 = paginas(doc)[0];
+      for (const t of ['Incl. produção 15°', 'Incl. regularização 0°', 'Incl. amortecimento 10°']) expect(p1, t).toContain(tj(t));
+    });
+
+    it('as linhas do carimbo cabem na célula (A4 retrato, inclinação com casa decimal)', () => {
+      const { projeto } = casoInclinado();
+      const fogo = { ...projeto.fogo, producao: { ...projeto.fogo.producao, inclinacao: 12.5 } };
+      const g = geometriaCroqui({ folha: 'A4', orientacao: 'retrato', escala: 200, areaUtilMm: { largura: 190, altura: 242 } });
+      const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(FONTE_INCLINACAO_CARIMBO);
+      const textos = inclinacoesCarimbo({ ...projeto, fogo });
+      expect(textos).toEqual(['Incl. produção 12,5°', 'Incl. regularização 0°', 'Incl. amortecimento 10°']);
+      for (const t of textos) expect(doc.getTextWidth(t), t).toBeLessThanOrEqual(g.carimbo.w / 3 - 2.4);
+    });
+
+    it('a tabela de coordenadas tem Incl. e Comprimento; o furo 1 sai com 15° e 11,2', async () => {
+      const { projeto, calc } = casoInclinado();
+      const { doc } = await gerarPdfCroqui(projeto, calc, { fundo: 'branco', folha: 'A4' });
+      const tabela = paginas(doc)[1];
+      for (const t of ['Incl.', 'Comprimento', '15°', '11,2', '10°', '0°']) expect(tabela, t).toContain(`(${t}) Tj`);
+      expect(tabela).not.toContain('(Prof.) Tj');
+      expect(tabela).not.toContain('(objetiva) Tj');
+    });
+
+    it('o rótulo de profundidade do furo 1 no desenho é 11,2 e a legenda diz "comprimento"', async () => {
+      const { projeto, calc } = casoInclinado();
+      expect(calc.profundidades[0]).toBe(11.2);
+      const { doc } = await gerarPdfCroqui(projeto, calc, { fundo: 'branco', folha: 'A4' });
+      const p1 = paginas(doc)[0];
+      expect(p1).toContain(tj('11,2'));
+      expect(p1).toContain(tj('Rótulo: furo e comprimento (m)'));
+      expect(p1).not.toContain('prof. objetiva');
+    });
+
+    it('34 e 60 furos: a tabela ocupa uma única página de coordenadas', async () => {
+      for (const nome of ['gabarito', 'malha-4x6']) {
+        const { projeto, calc } = caso(nome);
+        const { doc } = await gerarPdfCroqui(projeto, calc, { fundo: 'branco', folha: 'A4' });
+        expect(doc.getNumberOfPages(), nome).toBe(2);
+      }
+    });
   });
 
   it('A3 dá página maior e escala menor ou igual', async () => {
@@ -287,12 +348,12 @@ describe('diagramação', () => {
       expect(c.larguras.reduce((a, b) => a + b, 0)).toBeCloseTo(c.bloco, 6);
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(c.fonteTitulo);
-      const titulos = ['Furo', 'Tipo', 'Norte', 'Leste', 'Cota', 'Prof.', 'objetiva'];
-      const colTitulo = [0, 1, 2, 3, 4, 5, 5];
+      const titulos = ['Furo', 'Tipo', 'Norte', 'Leste', 'Cota', 'Incl.', 'Comprimento'];
+      const colTitulo = [0, 1, 2, 3, 4, 5, 6];
       titulos.forEach((t, i) => expect(doc.getTextWidth(t), t).toBeLessThanOrEqual(c.larguras[colTitulo[i]] - 2 * c.padH));
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(c.fonteCorpo);
-      const largos: [string, number][] = [['RC1234', 0], ['Amortecimento', 1], ['8273116,00', 2], ['600200,00', 3], ['1311,85', 4], ['-12,5', 5]];
+      const largos: [string, number][] = [['RC1234', 0], ['Amortecimento', 1], ['8273116,00', 2], ['600200,00', 3], ['1311,85', 4], ['12,5°', 5], ['-12,5', 6]];
       for (const [t, col] of largos) expect(doc.getTextWidth(t), t).toBeLessThanOrEqual(c.larguras[col] - 2 * c.padH);
       expect(c.fonteCorpo).toBeGreaterThanOrEqual(7);
     }

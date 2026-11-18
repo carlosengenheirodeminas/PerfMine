@@ -4,6 +4,7 @@ import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import type { Projeto } from '../core/tipos';
 import type { Totais } from '../core/furos';
+import { formatarInclinacao } from '../ui/formatos';
 
 export const FUROS_POR_BLOCO = 41, BLOCOS_POR_PAGINA = 4;
 
@@ -11,7 +12,7 @@ export const LARGURA = 210;
 export const ALTURA = 297;
 export const MARGEM = 8;
 export const FOLGA_BLOCOS = 2;
-export const Y_TABELA = 55;
+export const Y_TABELA = 59;
 export const ALTURA_LINHA = 5;
 const Y_RODAPE = 268;
 /** Linha de assinatura (y, em mm): a tabela precisa terminar acima dela. */
@@ -27,17 +28,18 @@ export const FONTE_TITULO = 6.5;
 /** Caixas Produção / Amortecimento do cabeçalho. */
 export const CAIXA_Y = 33;
 export const CAIXA_ITENS_POR_LINHA = 2;
-/** Maior número de itens numa caixa (Produção tem 5). */
-const CAIXA_MAX_ITENS = 5;
+/** Maior número de linhas numa caixa (Produção tem 6 itens em 3 linhas e mais a linha da regularização). */
+const CAIXA_MAX_LINHAS = 4;
 const CAIXA_PRIMEIRA_LINHA = 8.5;
 const CAIXA_PASSO = 4.2;
 /** Altura calculada para conter todas as linhas, com folga embaixo. */
 export const CAIXA_H =
-  CAIXA_PRIMEIRA_LINHA + (Math.ceil(CAIXA_MAX_ITENS / CAIXA_ITENS_POR_LINHA) - 1) * CAIXA_PASSO + 2.5;
+  CAIXA_PRIMEIRA_LINHA + (CAIXA_MAX_LINHAS - 1) * CAIXA_PASSO + 2.5;
 export function baselineItemCaixa(i: number): number {
   return CAIXA_Y + CAIXA_PRIMEIRA_LINHA + Math.floor(i / CAIXA_ITENS_POR_LINHA) * CAIXA_PASSO;
 }
-export const CAIXA_COLUNAS_ITENS = [5, 4];
+/** Itens de Produção (6 na grade + a linha da regularização) e de Amortecimento (5). */
+export const CAIXA_COLUNAS_ITENS = [7, 5];
 
 /** Número no formato brasileiro com `casas` decimais (vírgula); `agrupar: false` tira o ponto de milhar (coordenadas UTM). */
 export function numeroBR(v: number, casas: number, agrupar = true): string {
@@ -110,31 +112,35 @@ function cabecalho(doc: jsPDF, projeto: Projeto, totais: Totais) {
   const yb = CAIXA_Y;
   const hb = CAIXA_H;
   const lb = (larg - 4) / 2;
-  const caixa = (xi: number, titulo: string, itens: [string, string][]) => {
+  /** Cada item é [rótulo, valor]; um terceiro elemento `true` o estende pela largura da caixa (linha inteira). */
+  const caixa = (xi: number, titulo: string, itens: [string, string, boolean?][]) => {
     doc.setLineWidth(0.25);
     doc.rect(xi, yb, lb, hb);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(8);
     doc.text(titulo, xi + 2, yb + 4.2);
     const col = lb / 2;
-    itens.forEach(([r, v], i) => {
+    itens.forEach(([r, v, inteira], i) => {
       const cx = xi + 2 + (i % 2) * col;
       const cy = baselineItemCaixa(i);
-      campo(doc, cx, cy, col - 1, r, v);
+      campo(doc, cx, cy, inteira ? lb - 3 : col - 1, r, v);
     });
   };
   caixa(MARGEM, 'Produção', [
     ['Nº de furos', String(totais.producao)],
     ['Diâmetro (pol)', numeroBR(f.producao.diametroPol, 1)],
     ['Subfuração (m)', numeroBR(f.producao.subfuracao, 1)],
+    ['Inclinação', formatarInclinacao(f.producao.inclinacao)],
     ['Extras', String(totais.extras)],
     ['Regularização', String(totais.regularizacao)],
+    ['Regularização (RC/RB)', `incl. ${formatarInclinacao(f.regularizacao.inclinacao)}`, true],
   ]);
   caixa(MARGEM + lb + 4, 'Amortecimento', [
     ['Nº de furos', String(totais.amortecimento)],
     ['Diâmetro (pol)', numeroBR(f.amortecimento.diametroPol, 1)],
     ['Subfuração (m)', numeroBR(f.amortecimento.subfuracao, 1)],
     ['Espaçamento (m)', numeroBR(f.amortecimento.espacamento, 1)],
+    ['Inclinação', formatarInclinacao(f.amortecimento.inclinacao)],
   ]);
 }
 

@@ -69,6 +69,31 @@ describe('gerarPdfMedicao', () => {
     expect(montar(furosGabarito).output()).toBe(montar(furosGabarito).output());
   });
 
+  describe('inclinação', () => {
+    const fogoInclinado: ParametrosFogo = {
+      ...fogoGabarito,
+      producao: { ...fogoGabarito.producao, inclinacao: 15 },
+      amortecimento: { ...fogoGabarito.amortecimento, inclinacao: 10 },
+      regularizacao: { inclinacao: 0 },
+    };
+    it('o cabeçalho mostra a inclinação de cada bloco e a perfuração total soma os comprimentos', () => {
+      const s = montar(furosGabarito, fogoInclinado).output();
+      for (const t of ['Inclinação', '15°', '10°', '0°', 'Regularização \\(RC/RB\\)']) expect(s).toContain(t);
+      expect(s).toContain('346,1');
+    });
+    it('a coluna Objetiva do furo 1 é o comprimento (11,2)', () => {
+      const doc = montar(furosGabarito, fogoInclinado);
+      type Cel = { cells: { text: string[] }[] };
+      const tab = (doc as unknown as { lastAutoTable: { body: Cel[] } }).lastAutoTable;
+      expect(tab.body[0].cells[0].text).toEqual(['1']);
+      expect(tab.body[0].cells[1].text).toEqual(['11,2']);
+    });
+    it('inclinação com casa decimal sai com vírgula (12,5°)', () => {
+      const f = { ...fogoInclinado, producao: { ...fogoInclinado.producao, inclinacao: 12.5 } };
+      expect(montar(furosGabarito, f).output()).toContain('12,5°');
+    });
+  });
+
   describe('diagramação', () => {
     const larg = (txt: string, estilo: 'bold' | 'normal') => {
       const d = new jsPDF({ unit: 'mm', format: 'a4' });
