@@ -17,11 +17,12 @@ export interface Instantaneo {
 
 export function instantaneo(s: Pick<EstadoApp, 'projeto' | 'pdfsSalvos' | 'geracao'>): Instantaneo {
   const { fogo, furos } = s.projeto;
-  const problemas = [...validarFuros(furos, fogo), ...validarParametros(fogo)];
+  const problemasFuros = validarFuros(furos, fogo); // uma vez só: é O(n²)
+  const problemas = [...problemasFuros, ...validarParametros(fogo)];
   return {
     geracao: s.geracao,
     erros: problemas.filter((p) => p.nivel === 'erro').length,
-    fases: fasesConcluidas(s.projeto, s.pdfsSalvos),
+    fases: fasesConcluidas(s.projeto, s.pdfsSalvos, problemasFuros),
   };
 }
 

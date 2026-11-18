@@ -357,7 +357,33 @@ describe('Imprimir: comemoração', () => {
     expect(tocar).toHaveBeenCalledTimes(1);
     expect(tocar).toHaveBeenCalledWith('boom');
     expect(useComemoracao.getState().n).toBe(antes + 1);
-    expect(useMensagens.getState().mensagem).toMatchObject({ tipo: 'info', texto: 'Fogo pronto! Os dois PDFs foram salvos.' });
+    expect(useMensagens.getState().mensagem).toMatchObject({ tipo: 'info', texto: 'Fogo pronto! Os dois PDFs foram salvos. Último: C:\\x\\a.pdf.' });
+  });
+
+  it('salvar de novo com os dois já salvos não repete o boom; mudar o projeto e salvar os dois volta a comemorar', async () => {
+    vi.mocked(salvarPdf).mockResolvedValue('C:\\x\\a.pdf');
+    const antes = useComemoracao.getState().n;
+    const user = userEvent.setup();
+    render(<Imprimir />);
+    await aguardarPdfs();
+    await user.click(botaoMedicao());
+    await waitFor(() => expect(useEstado.getState().pdfsSalvos.medicao).toBe(true));
+    await user.click(botaoCroqui());
+    await waitFor(() => expect(useEstado.getState().pdfsSalvos.croqui).toBe(true));
+    expect(tocar).toHaveBeenCalledTimes(1);
+    await user.click(botaoCroqui());
+    await waitFor(() => expect(salvarPdf).toHaveBeenCalledTimes(3));
+    await user.click(botaoMedicao());
+    await waitFor(() => expect(salvarPdf).toHaveBeenCalledTimes(4));
+    expect(tocar).toHaveBeenCalledTimes(1);
+    expect(useComemoracao.getState().n).toBe(antes + 1);
+    act(() => useEstado.getState().atualizarEscalaFonte(1.2));
+    expect(useEstado.getState().pdfsSalvos).toEqual({ medicao: false, croqui: false });
+    await aguardarPdfs();
+    await user.click(botaoMedicao());
+    await waitFor(() => expect(useEstado.getState().pdfsSalvos.medicao).toBe(true));
+    await user.click(botaoCroqui());
+    await waitFor(() => expect(useComemoracao.getState().n).toBe(antes + 2));
   });
 
   it('aoConcluirImpressao chama o boom e a comemoração', () => {

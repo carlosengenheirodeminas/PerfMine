@@ -60,11 +60,15 @@ const revogar = (s: Saida | null) => {
 
 const pronto = (bytes: ArrayBuffer): PdfPronto => ({ bytes, url: URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' })) });
 
-/** Chamado quando os DOIS PDFs do fogo aberto já foram salvos (sem erro crítico): boom, animação e aviso. */
-export function aoConcluirImpressao(): void {
+/**
+ * Chamado quando os DOIS PDFs do fogo aberto acabam de ser salvos (sem erro crítico): boom, animação e aviso.
+ * `ultimoCaminho`: onde ficou o PDF salvo por último.
+ */
+export function aoConcluirImpressao(ultimoCaminho?: string): void {
   tocarGatilho('boom');
   comemorar();
-  useMensagens.getState().avisar({ tipo: 'info', texto: 'Fogo pronto! Os dois PDFs foram salvos.' });
+  const onde = ultimoCaminho ? ` Último: ${ultimoCaminho}.` : '';
+  useMensagens.getState().avisar({ tipo: 'info', texto: `Fogo pronto! Os dois PDFs foram salvos.${onde}` });
 }
 
 /**
@@ -246,10 +250,12 @@ export function Imprimir() {
     try {
       const caminho = await salvarPdf(saida[qual].bytes, nomeSugeridoPdf(projeto.fogo.numero, qual));
       if (!caminho) return;
+      const jaCompleto = useEstado.getState().pdfsSalvos.medicao && useEstado.getState().pdfsSalvos.croqui;
       marcarPdfSalvo(qual);
       useMensagens.getState().avisar({ tipo: 'info', texto: `PDF salvo em ${caminho}.` });
       const s: PdfsSalvos = useEstado.getState().pdfsSalvos;
-      if (s.medicao && s.croqui) aoConcluirImpressao();
+      // só na passagem de "não os dois salvos" para "os dois salvos": salvar de novo não repete a festa
+      if (!jaCompleto && s.medicao && s.croqui) aoConcluirImpressao(caminho);
     } catch (e) {
       useMensagens.getState().avisar({
         tipo: 'erro',

@@ -1,4 +1,5 @@
 import { temErroCritico, validarFuros } from '../core/validacao';
+import type { Problema } from '../core/validacao';
 import { conferirFuro } from '../core/conferencia';
 import { profundidadeObjetiva } from '../core/furos';
 import type { Projeto } from '../core/tipos';
@@ -24,12 +25,14 @@ export const FASES: readonly DefinicaoFase[] = [
 export function fasesConcluidas(
   p: Projeto,
   pdfsSalvos: PdfsSalvos = { medicao: false, croqui: false },
+  /** `validarFuros(p.furos, p.fogo)` já calculado por quem chama; evita repetir a validação O(n²). */
+  problemasFuros: Problema[] = validarFuros(p.furos, p.fogo),
 ): Record<TelaFase, boolean> {
   const { fogo, furos } = p;
   const temFuros = furos.length > 0;
   return {
     dados: fogo.numero.trim() !== '' && fogo.cotaObjetiva > 0,
-    furos: temFuros && !temErroCritico(validarFuros(furos, fogo)),
+    furos: temFuros && !temErroCritico(problemasFuros),
     mapa: furos.some((f) => Number.isFinite(f.norte) && Number.isFinite(f.leste)),
     medicao:
       temFuros &&

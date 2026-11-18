@@ -44,6 +44,16 @@ describe('importação: moeda ou erro', () => {
     expect(tocar).toHaveBeenCalledWith('erro');
   });
 
+  it('erro crítico preexistente de parâmetro (inclinação) não transforma importação válida em "erro"', () => {
+    const fogo = { ...fogoGabarito, producao: { ...fogoGabarito.producao, inclinacao: 95 } };
+    useEstado.setState({ projeto: { ...novoProjeto(), fogo } });
+    const parar = iniciarGatilhos();
+    expect(colarTexto(OK)).toBe(2);
+    parar();
+    expect(tocar).toHaveBeenCalledTimes(1);
+    expect(tocar).toHaveBeenCalledWith('moeda');
+  });
+
   it('colagem sem nenhum furo reconhecido: sem moeda', () => {
     expect(colarTexto('texto qualquer sem colunas')).toBe(0);
     expect(tocar).not.toHaveBeenCalledWith('moeda');
