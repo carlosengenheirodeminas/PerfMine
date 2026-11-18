@@ -3,6 +3,7 @@ import {
   ESCALA_FONTE_MAX,
   ESCALA_FONTE_MIN,
   classificarErros,
+  escalaFonteEfetiva,
   nomeSugeridoPdf,
   passoEscalaFonte,
   percentualFonte,
@@ -61,5 +62,19 @@ describe('classificarErros', () => {
   });
   it('avisos não contam', () => {
     expect(classificarErros([erro({ nivel: 'aviso' })])).toEqual({ furos: false, dados: false });
+  });
+});
+
+describe('escalaFonteEfetiva', () => {
+  it('limita a [0,7; 1,5] e trata zero, negativo e não finito como 1', () => {
+    expect(escalaFonteEfetiva(0)).toBe(1);
+    expect(escalaFonteEfetiva(-2)).toBe(1);
+    expect(escalaFonteEfetiva(NaN)).toBe(1);
+    expect(escalaFonteEfetiva(Infinity)).toBe(1);
+    expect(escalaFonteEfetiva(2.0)).toBe(1.5);
+    expect(escalaFonteEfetiva(0.65)).toBe(0.7);
+    expect(escalaFonteEfetiva(0.3)).toBe(0.7);
+    expect(escalaFonteEfetiva(1.1)).toBe(1.1);
+    expect(escalaFonteEfetiva(1)).toBe(1);
   });
 });

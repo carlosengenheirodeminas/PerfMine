@@ -4,6 +4,7 @@ import { gerarPdfCroqui } from '../../saidas/pdfCroqui';
 import type { OpcoesCroqui } from '../../saidas/pdfCroqui';
 import { gerarPdfMedicao } from '../../saidas/pdfMedicao';
 import type { BlocoInclinacao } from '../../core/validacao';
+import type { Projeto } from '../../core/tipos';
 import type { Folha } from '../../geo/escala';
 import { Botao } from '../componentes/Botao';
 import { Painel } from '../componentes/Painel';
@@ -13,6 +14,7 @@ import {
   ESCALA_FONTE_MAX,
   ESCALA_FONTE_MIN,
   classificarErros,
+  escalaFonteEfetiva,
   nomeSugeridoPdf,
   passoEscalaFonte,
   percentualFonte,
@@ -41,6 +43,8 @@ interface PdfPronto {
   url: string;
 }
 interface Saida {
+  /** Entradas que geraram estes PDFs; só valem enquanto forem as mesmas da tela (projeto, folha, fundo e imagem). */
+  chave: { projeto: Projeto; opcoes: OpcoesCroqui };
   medicao: PdfPronto;
   croqui: PdfPronto;
   sobreposicoes: number;
@@ -84,18 +88,22 @@ function usePdfs(bloqueado: boolean, opcoes: OpcoesCroqui | null) {
     }
     let ativo = true;
     setPendente(true);
+    setFalha(null);
     const espera = setTimeout(() => {
       void (async () => {
         try {
+          // O PDF usa a mesma escala que a tela mostra (limitada), mesmo que o .perf traga um valor fora da faixa.
+          const projetoPdf: Projeto = { ...projeto, croqui: { escalaFonte: escalaFonteEfetiva(projeto.croqui.escalaFonte) } };
           const medicao = gerarPdfMedicao(projeto, { profundidades: calc.profundidades, totais: calc.totais });
           // O croqui desta tela é o de marcação: não leva a conferência.
           const croqui = await gerarPdfCroqui(
-            projeto,
+            projetoPdf,
             { tipos: calc.tipos, profundidades: calc.profundidades, poligono: calc.poligono },
             opcoes,
           );
           if (!ativo) return;
           const nova: Saida = {
+            chave: { projeto, opcoes },
             medicao: pronto(medicao.output('arraybuffer')),
             croqui: pronto(croqui.doc.output('arraybuffer')),
             sobreposicoes: croqui.sobreposicoes,
@@ -107,6 +115,10 @@ function usePdfs(bloqueado: boolean, opcoes: OpcoesCroqui | null) {
           setPendente(false);
         } catch (e) {
           if (!ativo) return;
+          // Falhou: o PDF anterior é de outra escolha e não pode mais ser salvo.
+          revogar(atual.current);
+          atual.current = null;
+          setSaida(null);
           setFalha(e instanceof Error ? e.message : String(e));
           setPendente(false);
         }
@@ -126,7 +138,9 @@ function usePdfs(bloqueado: boolean, opcoes: OpcoesCroqui | null) {
     [],
   );
 
-  return { saida, pendente, falha };
+  // Entre a mudança de escolha e o fim da nova geração, a saída é velha e não vale para salvar.
+  const atualizada = saida !== null && saida.chave.projeto === projeto && saida.chave.opcoes === opcoes;
+  return { saida, atualizada, pendente, falha };
 }
 
 interface OpcaoProps<T extends string> {
@@ -219,11 +233,11 @@ export function Imprimir() {
         : { fundo: 'branco', folha },
     [fundoEfetivo, folha, exibida, mapeamento],
   );
-  const { saida, pendente, falha } = usePdfs(bloqueado, opcoes);
+  const { saida, atualizada, pendente, falha } = usePdfs(bloqueado, opcoes);
 
-  const escala = projeto.croqui.escalaFonte || 1;
+  const escala = escalaFonteEfetiva(projeto.croqui.escalaFonte);
   const aviso = saida && !pendente ? textoSobreposicao(saida.sobreposicoes) : null;
-  const podeSalvar = !bloqueado && saida !== null && !pendente && salvando === null;
+  const podeSalvar = !bloqueado && saida !== null && atualizada && !pendente && salvando === null;
 
   const salvar = async (qual: Aba) => {
     if (!saida) return;

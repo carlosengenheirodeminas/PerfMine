@@ -167,6 +167,51 @@ describe('Imprimir: pré-visualização', () => {
   });
 });
 
+describe('Imprimir: nunca salva PDF de escolha antiga', () => {
+  it('se a regeração falha, o PDF anterior some e Salvar fica desabilitado com o erro visível', async () => {
+    const user = userEvent.setup();
+    render(<Imprimir />);
+    await aguardarPdfs();
+    vi.mocked(gerarPdfCroqui).mockRejectedValue(new Error('sem memória'));
+    await user.click(screen.getByRole('radio', { name: 'A3' }));
+    expect(await screen.findByText(/Não foi possível gerar o PDF: sem memória/)).toBeTruthy();
+    expect(botaoMedicao().disabled).toBe(true);
+    expect(botaoCroqui().disabled).toBe(true);
+    expect(screen.queryByTitle('Pré-visualização do PDF')).toBeNull();
+    expect(revogados.length).toBe(urls);
+  });
+
+  it('a falha some quando a nova geração começa e o salvar volta ao fim dela', async () => {
+    const user = userEvent.setup();
+    render(<Imprimir />);
+    await aguardarPdfs();
+    vi.mocked(gerarPdfCroqui).mockRejectedValueOnce(new Error('sem memória'));
+    await user.click(screen.getByRole('radio', { name: 'A3' }));
+    await screen.findByText(/sem memória/);
+    await user.click(screen.getByRole('radio', { name: 'A4' }));
+    await waitFor(() => expect(screen.queryByText(/sem memória/)).toBeNull());
+    await aguardarPdfs();
+  });
+
+  it('logo depois de trocar A4 para A3, antes do atraso, Salvar já está desabilitado', async () => {
+    const user = userEvent.setup();
+    render(<Imprimir />);
+    await aguardarPdfs();
+    await user.click(screen.getByRole('radio', { name: 'A3' }));
+    expect(botaoCroqui().disabled).toBe(true);
+    expect(botaoMedicao().disabled).toBe(true);
+    await aguardarPdfs();
+  });
+
+  it('escalaFonte inválida no projeto: a tela e o PDF usam o mesmo valor limitado', async () => {
+    abrir(furosGabarito, { croqui: { escalaFonte: 2 } });
+    render(<Imprimir />);
+    expect(screen.getByText('150%')).toBeTruthy();
+    await aguardarPdfs();
+    expect(ultimaChamadaCroqui()[0].croqui.escalaFonte).toBe(1.5);
+  });
+});
+
 describe('Imprimir: aviso de sobreposição', () => {
   it('plural, sem bloquear o salvar', async () => {
     croquiRetorna(3);

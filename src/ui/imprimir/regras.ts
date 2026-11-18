@@ -5,6 +5,12 @@ export const ESCALA_FONTE_MIN = 0.7;
 export const ESCALA_FONTE_MAX = 1.5;
 const PASSO = 0.1;
 
+/** Escala de fonte realmente usada (tela e PDF): limita a [0,7; 1,5]; vazio, zero, negativo ou não finito vale 1. */
+export function escalaFonteEfetiva(escala: number): number {
+  if (!Number.isFinite(escala) || escala <= 0) return 1;
+  return Math.min(ESCALA_FONTE_MAX, Math.max(ESCALA_FONTE_MIN, arredondarExcel(escala, 1)));
+}
+
 /** Próxima escala de fonte do croqui: passos de 0,1 entre 0,7 e 1,5. `direcao` = +1 (maior) ou -1 (menor). */
 export function passoEscalaFonte(atual: number, direcao: 1 | -1): number {
   const alvo = arredondarExcel(atual + direcao * PASSO, 1);
