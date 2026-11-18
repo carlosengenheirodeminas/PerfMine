@@ -8,7 +8,7 @@ Programa para **planejar a perfuração de rochas** em mineração a céu aberto
 
 ## Baixar e instalar
 
-1. Abra a página **Releases** deste repositório no GitHub e baixe o instalador mais recente (arquivo `PerfMine_..._setup.exe`).
+1. Abra a página **Releases** deste repositório no GitHub e baixe o instalador mais recente (arquivo terminado em `-setup.exe`, por exemplo `PerfMine_0.1.0_x64-setup.exe`).
 2. Dê dois cliques no arquivo. A instalação é só para o seu usuário e **não pede senha de administrador**.
 3. Na primeira vez, o Windows pode mostrar a tela azul **"O Windows protegeu o computador"**. Isso acontece porque o instalador não tem assinatura digital paga, e não porque tenha algum problema. Para continuar, clique em **Mais informações** e depois em **Executar assim mesmo**.
 
@@ -38,7 +38,7 @@ O nome define o tipo do furo. O programa verifica nesta ordem:
 | `E1`, `E2`... | Extra |
 | `1`, `2`, `3`... | Produção |
 
-Maiúsculas e espaços não importam (`rc 1` vale como `RC1`). Nomes fora desses padrões geram só um aviso e o furo é tratado como produção.
+Maiúsculas e espaços não importam (`rc 1` vale como `RC1`). O tipo é decidido pelo início do nome (RC..., RB..., A..., E...); o que não começa assim é produção. Nomes que não seguem exatamente esses padrões (letras seguidas de número) geram um aviso para você conferir.
 
 ## Como o programa calcula a profundidade
 
@@ -53,7 +53,7 @@ Se o furo é inclinado, ele precisa ser mais comprido que essa altura. A **objet
 
 > comprimento = altura vertical ÷ cos(inclinação)
 
-A inclinação (em graus, a partir da vertical) é informada por bloco na fase 1-1: um valor para produção e extra, outro para regularização (RC e RB) e outro para amortecimento. Com 0° em todos, o comprimento é igual à altura vertical. De 30° a menos de 45° o programa avisa; negativa ou de 45° em diante é erro.
+A inclinação (em graus, a partir da vertical) é informada por bloco na fase 1-1: um valor para produção e extra, outro para regularização (RC e RB) e outro para amortecimento. Com 0° em todos, o comprimento é igual à altura vertical. Acima de 30° e abaixo de 45° o programa avisa; negativa ou de 45° em diante é erro.
 
 O arredondamento, para 1 casa decimal, é feito **uma só vez, no fim**, do mesmo jeito que o Excel (0,5 sempre sobe). Por exemplo, cota 311,45, objetiva 302 e subfuração 1,0 dão 10,5 m, igual à planilha.
 
