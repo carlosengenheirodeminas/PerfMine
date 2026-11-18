@@ -81,6 +81,8 @@ test('estilos candidatos: imagens lado a lado para a avaliação visual', async 
 });
 
 test('varredura de calibração: fonte do nome 7 a 10 pt, símbolo 0,8 a 1,5 mm, nos seis fogos', async ({ page }) => {
+  // 224 estilos × 6 fogos, só cálculo: ~16 s sozinho, passa de 30 s com os outros testes rodando em paralelo.
+  test.setTimeout(120_000);
   await abrir(page);
   const ESTILO_PADRAO = await page.evaluate(() => window.croqui.estiloPadrao());
   const estilos: EstiloCroqui[] = [];

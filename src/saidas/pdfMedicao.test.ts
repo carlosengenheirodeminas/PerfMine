@@ -78,7 +78,9 @@ describe('gerarPdfMedicao', () => {
     };
     it('o cabeçalho mostra a inclinação de cada bloco e a perfuração total soma os comprimentos', () => {
       const s = montar(furosGabarito, fogoInclinado).output();
-      for (const t of ['Inclinação', '15°', '10°', '0°', 'Regularização \\(RC/RB\\)']) expect(s).toContain(t);
+      for (const t of ['Inclinação', '15°', '10°', 'Regularização \\(RC/RB\\)']) expect(s).toContain(t);
+      // exato (Tj), para "0°" não passar por ser parte de "10°"
+      expect(s).toContain('(incl. 0°) Tj');
       expect(s).toContain('346,1');
     });
     it('a coluna Objetiva do furo 1 é o comprimento (11,2)', () => {
