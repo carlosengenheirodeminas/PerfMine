@@ -100,7 +100,28 @@
   font-size: 14px;
 }
 
+/* número ou polígono longo não empurra Salvar, som e tema para fora da janela */
+.pm-chips {
+  min-width: 0;
+}
+
+.pm-chip {
+  display: flex;
+  align-items: baseline;
+  max-width: 240px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.pm-chip__valor {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .pm-chip b {
+  flex: none;
   font-weight: 400;
   color: var(--cor-texto-2);
   margin-right: 6px;

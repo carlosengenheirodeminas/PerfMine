@@ -162,17 +162,23 @@ function Cabecalho() {
         <ul className="pm-chips" aria-label="Fogo aberto">
           <li className="pm-chip">
             <b>Fogo</b>
-            {fogo.numero || '—'}
+            <span className="pm-chip__valor" title={fogo.numero || undefined}>
+              {fogo.numero || '—'}
+            </span>
           </li>
           {fogo.poligono && (
             <li className="pm-chip">
               <b>Polígono</b>
-              {fogo.poligono}
+              <span className="pm-chip__valor" title={fogo.poligono}>
+                {fogo.poligono}
+              </span>
             </li>
           )}
           <li className="pm-chip">
             <b>Fuso</b>
-            {fuso}
+            <span className="pm-chip__valor" title={fuso}>
+              {fuso}
+            </span>
           </li>
         </ul>
       )}
