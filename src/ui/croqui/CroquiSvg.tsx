@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import type { ReactNode } from 'react';
 import type { ResultadoConferencia, StatusFuro } from '../../core/conferencia';
 import { ROTULO_TIPO } from '../../core/furos';
@@ -55,7 +56,8 @@ export function CroquiSvg(p: CroquiProps) {
   const { furos, tipos, profundidades, poligono, escala, areaMm, estilo, conferencia, imagem, modo } = p;
   const tela = modo === 'tela';
   const camadas = { poligono: true, furos: true, rotulos: true, ...p.camadas };
-  const quadro = calcularQuadro(furos, p.poligonoQuadro ?? poligono, escala, areaMm);
+  const poligonoDoQuadro = p.poligonoQuadro ?? poligono;
+  const quadro = useMemo(() => calcularQuadro(furos, poligonoDoQuadro, escala, areaMm), [furos, poligonoDoQuadro, escala, areaMm]);
   const { dx, dy } = quadro;
 
   // Cada elemento recebe a classe (tela) ou os atributos de cor explícitos (impressão).
@@ -64,14 +66,84 @@ export function CroquiSvg(p: CroquiProps) {
   const textoProps = (classe: string) =>
     tela ? { className: classe } : { fill: PRETO, fontFamily: FONTE_IMPRESSAO };
 
-  const rotulos = camadas.rotulos
-    ? posicionarRotulos(furos, profundidades, escala, estilo, { largura: areaMm.largura, altura: areaMm.altura, x: -dx, y: -dy })
-    : [];
+  // A camada estática (rótulos e furos) só muda com os dados, não com o zoom ou o arraste da tela Mapa nem com a sobreposição.
+  const mostrarRotulos = camadas.rotulos;
+  const rotulos = useMemo(
+    () =>
+      mostrarRotulos
+        ? posicionarRotulos(furos, profundidades, escala, estilo, { largura: areaMm.largura, altura: areaMm.altura, x: -dx, y: -dy })
+        : [],
+    [mostrarRotulos, furos, profundidades, escala, estilo, areaMm, dx, dy],
+  );
   const alturaNome = alturaTextoMm(estilo.fonteNomePt);
   const alturaProf = alturaTextoMm(estilo.fonteProfPt);
 
   const r = estilo.raioSimboloMm;
   const k = r / 5.5; // as formas ocupam ~11 unidades da caixa de 14
+
+  const mostrarFuros = camadas.furos;
+  const furosEls = useMemo(
+    () =>
+      mostrarFuros &&
+      
+          furos.map((f, i) => {
+            if (!furoValido(f)) return null;
+            const c = quadro.origem ? quadro.paraSvg(f) : { x: 0, y: 0 };
+            const status = conferencia?.[i]?.status;
+            const letra = status ? LETRA_STATUS[status] : undefined;
+            return (
+              <g
+                key={`${f.nome}-${i}`}
+                data-furo={f.nome}
+                transform={`translate(${arred(c.x - dx)} ${arred(c.y - dy)})`}
+              >
+                {tela && status && status !== 'nao_medido' && (
+                  <circle r={arred(r * 1.45)} fill="none" strokeWidth={0.45} className={`pm-croqui__anel pm-croqui__anel--${status}`} />
+                )}
+                <g
+                  transform={`scale(${arred(k)}) translate(-7 -7)`}
+                  {...(tela ? { className: 'pm-croqui__simbolo' } : {})}
+                >
+                  <FormaTipo tipo={tipos[i]} cor={tela ? 'currentColor' : PRETO} />
+                </g>
+                {letra && (
+                  <text
+                    x={arred(r * 1.9)}
+                    y={arred(r * 0.6)}
+                    fontSize={arred(r * 1.6)}
+                    fontWeight="bold"
+                    {...textoProps('pm-croqui__status')}
+                  >
+                    {letra}
+                  </text>
+                )}
+              </g>
+            );
+          }),
+    [mostrarFuros, furos, tipos, conferencia, quadro, tela, r, k, dx, dy],
+  );
+  const rotulosEls = useMemo(
+    () =>
+      rotulos.map((l, i) => {
+          const nome = l.tipo === 'nome';
+          const h = nome ? alturaNome : alturaProf;
+          return (
+            <text
+              key={`${l.furo}-${i}`}
+              data-rotulo={`${arred(l.caixaMm.x)} ${arred(l.caixaMm.y)} ${arred(l.caixaMm.w)} ${arred(l.caixaMm.h)}`}
+              x={arred(l.caixaMm.x + l.caixaMm.w / 2)}
+              y={arred(l.caixaMm.y + h * 0.82)}
+              textAnchor="middle"
+              fontSize={arred(h)}
+              fontWeight={nome ? 'bold' : 'normal'}
+              {...textoProps('pm-croqui__rotulo')}
+            >
+              {l.texto}
+            </text>
+          );
+        }),
+    [rotulos, alturaNome, alturaProf, tela],
+  );
 
   // ---- grade UTM ----
   let grade: ReactNode = null;
@@ -174,59 +246,8 @@ export function CroquiSvg(p: CroquiProps) {
         />
       )}
       <g transform={`translate(${arred(dx)} ${arred(dy)})`}>
-        {camadas.furos &&
-          furos.map((f, i) => {
-            if (!furoValido(f)) return null;
-            const c = quadro.origem ? quadro.paraSvg(f) : { x: 0, y: 0 };
-            const status = conferencia?.[i]?.status;
-            const letra = status ? LETRA_STATUS[status] : undefined;
-            return (
-              <g
-                key={`${f.nome}-${i}`}
-                data-furo={f.nome}
-                transform={`translate(${arred(c.x - dx)} ${arred(c.y - dy)})`}
-              >
-                {tela && status && status !== 'nao_medido' && (
-                  <circle r={arred(r * 1.45)} fill="none" strokeWidth={0.45} className={`pm-croqui__anel pm-croqui__anel--${status}`} />
-                )}
-                <g
-                  transform={`scale(${arred(k)}) translate(-7 -7)`}
-                  {...(tela ? { className: 'pm-croqui__simbolo' } : {})}
-                >
-                  <FormaTipo tipo={tipos[i]} cor={tela ? 'currentColor' : PRETO} />
-                </g>
-                {letra && (
-                  <text
-                    x={arred(r * 1.9)}
-                    y={arred(r * 0.6)}
-                    fontSize={arred(r * 1.6)}
-                    fontWeight="bold"
-                    {...textoProps('pm-croqui__status')}
-                  >
-                    {letra}
-                  </text>
-                )}
-              </g>
-            );
-          })}
-        {rotulos.map((l, i) => {
-          const nome = l.tipo === 'nome';
-          const h = nome ? alturaNome : alturaProf;
-          return (
-            <text
-              key={`${l.furo}-${i}`}
-              data-rotulo={`${arred(l.caixaMm.x)} ${arred(l.caixaMm.y)} ${arred(l.caixaMm.w)} ${arred(l.caixaMm.h)}`}
-              x={arred(l.caixaMm.x + l.caixaMm.w / 2)}
-              y={arred(l.caixaMm.y + h * 0.82)}
-              textAnchor="middle"
-              fontSize={arred(h)}
-              fontWeight={nome ? 'bold' : 'normal'}
-              {...textoProps('pm-croqui__rotulo')}
-            >
-              {l.texto}
-            </text>
-          );
-        })}
+        {furosEls}
+        {rotulosEls}
       </g>
       {legenda}
       {p.sobreposicao}
