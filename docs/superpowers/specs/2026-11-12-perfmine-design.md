@@ -215,6 +215,8 @@ Barra lateral mostra as fases com indicador de concluída. Atalhos: Ctrl+S, Ctrl
 - **Páginas seguintes — tabela de coordenadas:** Furo | Tipo | Norte | Leste | Cota | Prof. objetiva, em colunas múltiplas.
 - **Tamanhos de fonte/símbolo/espaçamento dos rótulos:** definidos por testes visuais durante a implementação (fogos de 20, 100 e 300 furos, malhas 3×3,5 m e 5×6 m), com estes critérios de aceite: rótulo impresso ≥ 7 pt; nenhum rótulo sobreposto a outro furo na escala escolhida; leitura confortável a ~40 cm. Os valores aprovados viram o padrão; `croqui.escalaFonte` permite ajuste fino.
 - **Posição dos rótulos:** nome e profundidade ficam junto de cada furo, na melhor de várias posições candidatas, sem sobreposição; regras em `docs/superpowers/specs/2026-11-16-rotulos-croqui-design.md`.
+- **Tela Imprimir — bloqueios e alertas:** sem nenhum furo com Norte e Leste finitos, não se gera PDF (nem som de conclusão nem estrela 1-5): a tela diz `Cole ou importe os furos na fase 1-2 Furos.` e oferece o botão que leva à fase 1-2. Se o fogo não cabe na folha nem em 1:5000 (`escolherLayout` devolve `cabe: false`), a tela mostra o alerta **não bloqueante** `O fogo não cabe na folha nem em 1:5000. Confira as coordenadas (algum furo muito longe dos outros?) ou use a folha A3.` Imagem de fundo que não abre (outro fuso, arquivo ausente) mostra o motivo real, o mesmo da fase 1-3.
+- **Profundidade sem valor** (inclinação inválida): o rótulo do croqui mostra `—`, nunca `NaN`.
 
 ## 11. Identidade visual (resumo — detalhar com o plugin frontend-design)
 

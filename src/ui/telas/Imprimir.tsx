@@ -23,8 +23,10 @@ import {
 } from '../imprimir/regras';
 import { tocarGatilho } from '../gatilhos';
 import { useMensagens } from '../mensagens';
+import { layoutDoCroqui } from '../croqui/quadro';
+import { furoValido } from '../croqui/rotulos';
 import { mapeamentoDaImagem } from '../mapa/imagem';
-import { useImagemExibivel } from '../mapa/useImagemExibivel';
+import { useImagemExibivelComMotivo } from '../mapa/useImagemExibivel';
 import { useCompacto } from '../useCompacto';
 import './DadosFogo.css';
 import './Imprimir.css';
@@ -39,6 +41,9 @@ const ABAS: { id: Aba; rotulo: string }[] = [
 ];
 
 const AVISO_SEM_IMAGEM = 'Alinhe uma imagem na fase 1-3 Mapa para usá-la no croqui';
+const MSG_SEM_FUROS = 'Cole ou importe os furos na fase 1-2 Furos.';
+const MSG_NAO_CABE =
+  'O fogo não cabe na folha nem em 1:5000. Confira as coordenadas (algum furo muito longe dos outros?) ou use a folha A3.';
 
 interface PdfPronto {
   bytes: ArrayBuffer;
@@ -107,10 +112,13 @@ function usePdfs(bloqueado: boolean, opcoes: OpcoesCroqui | null) {
             opcoes,
           );
           if (!ativo) return;
+          // Primeiro os bytes dos dois; só então as URLs. Se um output lançar, nenhuma URL fica sem revogar.
+          const bytesMedicao = medicao.output('arraybuffer');
+          const bytesCroqui = croqui.doc.output('arraybuffer');
           const nova: Saida = {
             chave: { projeto, opcoes },
-            medicao: pronto(medicao.output('arraybuffer')),
-            croqui: pronto(croqui.doc.output('arraybuffer')),
+            medicao: pronto(bytesMedicao),
+            croqui: pronto(bytesCroqui),
             sobreposicoes: croqui.sobreposicoes,
           };
           revogar(atual.current);
@@ -175,11 +183,27 @@ function Opcao<T extends string>({ nome, valor, rotulo, marcado, desabilitado, d
   );
 }
 
-function AvisosDeErro({ furos, dados, bloco }: { furos: boolean; dados: boolean; bloco: BlocoInclinacao | null }) {
+function AvisosDeErro({
+  furos,
+  dados,
+  semFuros,
+  bloco,
+}: {
+  furos: boolean;
+  dados: boolean;
+  semFuros: boolean;
+  bloco: BlocoInclinacao | null;
+}) {
   const irPara = useEstado((s) => s.irPara);
   const pedirFoco = useEstado((s) => s.pedirFocoInclinacao);
   return (
     <div className="pm-imp__bloqueio" role="alert">
+      {semFuros && (
+        <div className="pm-imp__erro">
+          <p>{MSG_SEM_FUROS}</p>
+          <Botao onClick={() => irPara('furos')}>Ir para 1-2 Furos</Botao>
+        </div>
+      )}
       {furos && (
         <div className="pm-imp__erro">
           <p>Corrija os erros na fase 1-2 Furos</p>
@@ -217,12 +241,18 @@ export function Imprimir() {
   const [salvando, setSalvando] = useState<Aba | null>(null);
 
   const erros = useMemo(() => classificarErros(calc.problemas), [calc.problemas]);
-  const bloqueado = erros.furos || erros.dados;
+  // Sem nenhum furo com coordenadas finitas não há o que desenhar nem medir: nada de PDF, de boom ou de estrela.
+  const semFuros = useMemo(() => !projeto.furos.some(furoValido), [projeto.furos]);
+  const bloqueado = erros.furos || erros.dados || semFuros;
   const blocoComErro = calc.problemas.find((p) => p.nivel === 'erro' && p.bloco)?.bloco ?? null;
 
   // Imagem do fogo: só serve de fundo se carregou e tem mapeamento válido (GeoTIFF no fuso do fogo, ou foto alinhada).
   const imagemProjeto = projeto.imagem;
-  const exibida = useImagemExibivel(imagemProjeto?.caminho ?? null, imagemProjeto?.tipo ?? 'foto', projeto.fogo.fusoEpsg);
+  const { imagem: exibida, motivo: motivoImagem } = useImagemExibivelComMotivo(
+    imagemProjeto?.caminho ?? null,
+    imagemProjeto?.tipo ?? 'foto',
+    projeto.fogo.fusoEpsg,
+  );
   const mapeamento = useMemo(
     () => (imagemProjeto && exibida ? mapeamentoDaImagem(imagemProjeto.tipo, imagemProjeto.pontosControle, exibida) : null),
     [imagemProjeto, exibida],
@@ -240,6 +270,10 @@ export function Imprimir() {
   );
   const { saida, atualizada, pendente, falha } = usePdfs(bloqueado, opcoes);
 
+  const naoCabe = useMemo(
+    () => !semFuros && !layoutDoCroqui(projeto.furos, calc.poligono, folha).cabe,
+    [semFuros, projeto.furos, calc.poligono, folha],
+  );
   const escala = escalaFonteEfetiva(projeto.croqui.escalaFonte);
   const aviso = saida && !pendente ? textoSobreposicao(saida.sobreposicoes) : null;
   const podeSalvar = !bloqueado && saida !== null && atualizada && !pendente && salvando === null;
@@ -304,13 +338,13 @@ export function Imprimir() {
                   />
                 </div>
                 {!imagemPronta && (
-                  <p id={idNota} className="pm-imp__nota">
-                    {AVISO_SEM_IMAGEM}
+                  <p id={idNota} className={imagemProjeto && motivoImagem ? 'pm-imp__nota pm-imp__nota--alerta' : 'pm-imp__nota'}>
+                    {imagemProjeto && motivoImagem ? motivoImagem : AVISO_SEM_IMAGEM}
                   </p>
                 )}
                 {imagemPerdida && imagemProjeto && (
                   <p className="pm-imp__nota pm-imp__nota--alerta" role="status">
-                    A imagem não carregou. O croqui sai com fundo branco.
+                    {motivoImagem ?? 'A imagem não carregou.'} O croqui sai com fundo branco.
                   </p>
                 )}
               </fieldset>
@@ -342,6 +376,11 @@ export function Imprimir() {
                 </div>
               </div>
 
+              {naoCabe && (
+                <p className="pm-imp__nota pm-imp__nota--alerta" role="status">
+                  {MSG_NAO_CABE}
+                </p>
+              )}
               {aviso && (
                 <p className="pm-imp__nota pm-imp__nota--alerta" role="status">
                   {aviso}
@@ -379,7 +418,7 @@ export function Imprimir() {
           </div>
           <div className="pm-imp__quadro">
             {bloqueado ? (
-              <AvisosDeErro furos={erros.furos} dados={erros.dados} bloco={blocoComErro} />
+              <AvisosDeErro furos={erros.furos} dados={erros.dados} semFuros={semFuros} bloco={blocoComErro} />
             ) : falha ? (
               <p className="pm-imp__vazio" role="alert">
                 Não foi possível gerar o PDF: {falha}

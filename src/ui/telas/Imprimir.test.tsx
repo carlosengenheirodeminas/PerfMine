@@ -22,6 +22,7 @@ import type { Furo, Projeto } from '../../core/tipos';
 import { salvarPdf } from '../../plataforma/arquivos';
 import { gerarPdfCroqui } from '../../saidas/pdfCroqui';
 import { gerarPdfMedicao } from '../../saidas/pdfMedicao';
+import { ErroImagem, prepararImagem } from '../mapa/carregarArquivo';
 import { fogoGabarito, furosGabarito } from '../croqui/gabaritoParaTeste';
 import { useComemoracao } from '../comemoracao';
 import { useEstado } from '../estado';
@@ -110,6 +111,69 @@ describe('Imprimir: erros críticos', () => {
     render(<Imprimir />);
     expect(screen.getByText('Corrija os erros na fase 1-2 Furos')).toBeTruthy();
     expect(screen.getByText('Corrija os erros na fase 1-1 Dados')).toBeTruthy();
+  });
+});
+
+describe('Imprimir: fogo sem furos utilizáveis', () => {
+  it('sem furos: pede para colar ou importar, não gera PDF, desabilita Salvar e o botão leva à fase 1-2', async () => {
+    abrir([]);
+    const user = userEvent.setup();
+    render(<Imprimir />);
+    expect(screen.getByText('Cole ou importe os furos na fase 1-2 Furos.')).toBeTruthy();
+    expect(botaoMedicao().disabled).toBe(true);
+    expect(botaoCroqui().disabled).toBe(true);
+    expect(screen.queryByTitle('Pré-visualização do PDF')).toBeNull();
+    await new Promise((r) => setTimeout(r, 400));
+    expect(gerarPdfMedicao).not.toHaveBeenCalled();
+    expect(gerarPdfCroqui).not.toHaveBeenCalled();
+    expect(tocar).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: /Ir para 1-2 Furos/ }));
+    expect(useEstado.getState().tela).toBe('furos');
+  });
+
+  it('nenhum furo com coordenadas finitas: o mesmo bloqueio', async () => {
+    abrir([{ nome: '1', norte: NaN, leste: NaN, cota: 311 }]);
+    render(<Imprimir />);
+    expect(screen.getByText('Cole ou importe os furos na fase 1-2 Furos.')).toBeTruthy();
+    expect(botaoCroqui().disabled).toBe(true);
+    await new Promise((r) => setTimeout(r, 400));
+    expect(gerarPdfCroqui).not.toHaveBeenCalled();
+  });
+
+  it('com furos válidos a mensagem não aparece', async () => {
+    render(<Imprimir />);
+    expect(screen.queryByText('Cole ou importe os furos na fase 1-2 Furos.')).toBeNull();
+    await aguardarPdfs();
+  });
+});
+
+describe('Imprimir: fogo que não cabe na folha', () => {
+  const MSG = 'O fogo não cabe na folha nem em 1:5000. Confira as coordenadas (algum furo muito longe dos outros?) ou use a folha A3.';
+
+  it('alerta não bloqueante: mostra a mensagem e os PDFs continuam sendo gerados', async () => {
+    abrir([...furosGabarito, { nome: '99', norte: furosGabarito[0].norte + 5000, leste: furosGabarito[0].leste, cota: furosGabarito[0].cota }]);
+    render(<Imprimir />);
+    expect(screen.getByText(MSG)).toBeTruthy();
+    await aguardarPdfs();
+    expect(botaoMedicao().disabled).toBe(false);
+  });
+
+  it('fogo normal não mostra o alerta', async () => {
+    render(<Imprimir />);
+    await aguardarPdfs();
+    expect(screen.queryByText(/não cabe na folha/)).toBeNull();
+  });
+});
+
+describe('Imprimir: falha ao ler os bytes do PDF', () => {
+  it('se o croqui lança ao dar o output, nenhuma URL de blob é criada (nada vaza)', async () => {
+    vi.mocked(gerarPdfCroqui).mockImplementation(
+      async () => ({ doc: { output: vi.fn(() => { throw new Error('sem memória no output'); }) }, layout: {}, sobreposicoes: 0 }) as never,
+    );
+    render(<Imprimir />);
+    expect(await screen.findByText(/Sem memória no output|sem memória no output/)).toBeTruthy();
+    expect(urls).toBe(0);
+    expect(revogados).toEqual([]);
   });
 });
 
@@ -275,6 +339,29 @@ describe('Imprimir: fundo com imagem', () => {
     const opcoes = ultimaChamadaCroqui()[2];
     expect(opcoes.imagemDataUrl).toBe('blob:imagem-de-teste');
     expect(opcoes.mapeamentoImagem).toBeTruthy();
+  });
+
+  it('GeoTIFF em outro fuso: mostra a mensagem real do motivo, não só "A imagem não carregou"', async () => {
+    const motivo = 'A imagem está em EPSG 31982 (22S) e o fogo em 31981 (21S). O PerfMine não reprojeta imagens: exporte o ortomosaico no fuso do fogo ou use-a como foto comum, com pontos de controle.';
+    vi.mocked(prepararImagem).mockRejectedValueOnce(new ErroImagem(motivo, 'geotiff'));
+    abrir(furosGabarito, { imagem: { caminho: 'C:\\d\\orto22.tif', tipo: 'geotiff', opacidade: 0.8 } });
+    render(<Imprimir />);
+    expect(await screen.findByText(motivo)).toBeTruthy();
+    expect(screen.queryByText('Alinhe uma imagem na fase 1-3 Mapa para usá-la no croqui')).toBeNull();
+    expect((screen.getByRole('radio', { name: 'Imagem' }) as HTMLInputElement).disabled).toBe(true);
+  });
+
+  it('imagem escolhida que deixa de carregar: o aviso traz o motivo e diz que o croqui sai em branco', async () => {
+    const motivo = 'Imagem não encontrada: C:\\d\\foto.jpg.';
+    abrir(furosGabarito, { imagem: { caminho: 'C:\\d\\foto.jpg', tipo: 'foto', pontosControle: CONTROLE, opacidade: 0.8 } });
+    const user = userEvent.setup();
+    render(<Imprimir />);
+    const radio = screen.getByRole('radio', { name: 'Imagem' }) as HTMLInputElement;
+    await waitFor(() => expect(radio.disabled).toBe(false));
+    await user.click(radio);
+    vi.mocked(prepararImagem).mockRejectedValueOnce(new ErroImagem(motivo, 'ausente'));
+    act(() => useEstado.setState((s) => ({ projeto: { ...s.projeto, fogo: { ...s.projeto.fogo, fusoEpsg: 31982 } } })));
+    expect(await screen.findByText(`${motivo} O croqui sai com fundo branco.`)).toBeTruthy();
   });
 
   it('foto sem pontos de controle suficientes continua desabilitada', async () => {
