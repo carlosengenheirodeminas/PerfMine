@@ -122,7 +122,7 @@ describe('gerarPdfCroqui', () => {
     it('as linhas do carimbo cabem na célula (A4 retrato, inclinação com casa decimal)', () => {
       const { projeto } = casoInclinado();
       const fogo = { ...projeto.fogo, producao: { ...projeto.fogo.producao, inclinacao: 12.5 } };
-      const g = geometriaCroqui({ folha: 'A4', orientacao: 'retrato', escala: 200, areaUtilMm: { largura: 190, altura: 242 } });
+      const g = geometriaCroqui({ folha: 'A4', orientacao: 'retrato', escala: 200, areaUtilMm: { largura: 190, altura: 242 }, cabe: true });
       const doc = new jsPDF({ unit: 'mm', format: 'a4' });
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(FONTE_INCLINACAO_CARIMBO);
@@ -264,9 +264,9 @@ describe('diagramação', () => {
   });
 
   it('retrato e paisagem têm página com a orientação do layout', () => {
-    const g = geometriaCroqui({ folha: 'A4', orientacao: 'paisagem', escala: 500, areaUtilMm: { largura: 277, altura: 155 } });
+    const g = geometriaCroqui({ folha: 'A4', orientacao: 'paisagem', escala: 500, areaUtilMm: { largura: 277, altura: 155 }, cabe: true });
     expect(g.pagina).toEqual({ w: 297, h: 210 });
-    const r = geometriaCroqui({ folha: 'A4', orientacao: 'retrato', escala: 500, areaUtilMm: { largura: 190, altura: 242 } });
+    const r = geometriaCroqui({ folha: 'A4', orientacao: 'retrato', escala: 500, areaUtilMm: { largura: 190, altura: 242 }, cabe: true });
     expect(r.pagina).toEqual({ w: 210, h: 297 });
   });
 
@@ -284,7 +284,7 @@ describe('diagramação', () => {
     const campos = camposCarimbo(longos, projeto.furos.length, 200);
     const rotulos = campos.map((c) => c.rotulo);
     for (const r of ['Fogo', 'Polígono', 'Data da marcação', 'Cota objetiva', 'Malha', 'Operador', 'Turno']) expect(rotulos).toContain(r);
-    const g = geometriaCroqui({ folha: 'A4', orientacao: 'retrato', escala: 200, areaUtilMm: { largura: 190, altura: 242 } });
+    const g = geometriaCroqui({ folha: 'A4', orientacao: 'retrato', escala: 200, areaUtilMm: { largura: 190, altura: 242 }, cabe: true });
     const celula = g.carimbo.w / 3;
     const doc = new jsPDF({ unit: 'mm', format: 'a4' });
     for (const c of campos) {

@@ -22,6 +22,16 @@ function largurasDoPoligonoMm(furos: Furo[], poligono: ReturnType<typeof poligon
   return { largura: Math.max(...xs) - Math.min(...xs), altura: Math.max(...ys) - Math.min(...ys) };
 }
 
+describe('layoutDoCroqui: cabe', () => {
+  it('repassa cabe do escolherLayout: true no fogo pequeno, false com um furo a 5 km dos outros', () => {
+    expect(layoutDoCroqui(pequeno, [], 'A4').cabe).toBe(true);
+    const longe: Furo[] = [...pequeno, { nome: '99', norte: 8273100 + 5000, leste: 600200, cota: 311 }];
+    const l = layoutDoCroqui(longe, [], 'A4');
+    expect(l.cabe).toBe(false);
+    expect(l.escala).toBe(5000);
+  });
+});
+
 describe('layoutDoCroqui', () => {
   it('um fogo pequeno (17 x 10 m) com polígono automático cabe na área útil', () => {
     const poligono = poligonoAutomatico(pequeno, folgaPadrao(fogoGabarito.malha));

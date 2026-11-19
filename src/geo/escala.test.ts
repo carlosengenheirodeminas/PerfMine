@@ -23,6 +23,22 @@ describe('escolherLayout', () => {
     expect(l.escala).toBe(750);
     expect(l.areaUtilMm).toEqual({ largura: 400, altura: 242 });
   });
+  it('cabe: true quando alguma escala até 1:5000 serve', () => {
+    expect(escolherLayout({ largura: 100, altura: 40 }, 'A4').cabe).toBe(true);
+    // 1 000 x 100 m (1 100 x 110 m com folga): em 1:5000 cabe na paisagem (220 x 22 mm), não no retrato
+    const l = escolherLayout({ largura: 1000, altura: 100 }, 'A4');
+    expect(l.cabe).toBe(true);
+    expect(l.escala).toBe(5000);
+    expect(l.orientacao).toBe('paisagem');
+  });
+  it('cabe: false quando nem 1:5000 cabe (fogo de 3 km), e a escala fica em 1:5000', () => {
+    const l = escolherLayout({ largura: 3000, altura: 3000 }, 'A4');
+    expect(l.cabe).toBe(false);
+    expect(l.escala).toBe(5000);
+    expect(escolherLayout({ largura: 3000, altura: 3000 }, 'A3').cabe).toBe(false);
+    // no A3 o mesmo fogo de 1,5 km ainda cabe em 1:5000 (paisagem 400 mm: 1 650 m / 5 = 330 mm)
+    expect(escolherLayout({ largura: 1500, altura: 500 }, 'A3').cabe).toBe(true);
+  });
   it('empate de escala -> retrato', () => {
     // 10 x 10 m -> 11 x 11 m -> 1:100 = 110 x 110 mm cabe nas duas orientacoes.
     const l = escolherLayout({ largura: 10, altura: 10 }, 'A4');
