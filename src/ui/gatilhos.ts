@@ -1,5 +1,5 @@
-import { validarFuros, validarParametros } from '../core/validacao';
-import { useEstado } from './estado';
+import { validarParametros } from '../core/validacao';
+import { problemasDosFuros, useEstado } from './estado';
 import type { EstadoApp } from './estado';
 import { FASES, fasesConcluidas } from './fases';
 import type { TelaFase } from './fases';
@@ -16,8 +16,8 @@ export interface Instantaneo {
 }
 
 export function instantaneo(s: Pick<EstadoApp, 'projeto' | 'pdfsSalvos' | 'geracao'>): Instantaneo {
-  const { fogo, furos } = s.projeto;
-  const problemasFuros = validarFuros(furos, fogo); // uma vez só: é O(n²)
+  const { fogo } = s.projeto;
+  const problemasFuros = problemasDosFuros(s.projeto); // do cache: uma validação por mudança de projeto
   const problemas = [...problemasFuros, ...validarParametros(fogo)];
   return {
     geracao: s.geracao,

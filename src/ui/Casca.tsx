@@ -8,7 +8,7 @@ import { Boom } from './componentes/Boom';
 import { Botao } from './componentes/Botao';
 import { Fase } from './componentes/Fase';
 import { useComemoracao } from './comemoracao';
-import { useEstado } from './estado';
+import { problemasDosFuros, useEstado } from './estado';
 import { FASES, fasesConcluidas } from './fases';
 import { iniciarGatilhos } from './gatilhos';
 import { useMensagens } from './mensagens';
@@ -214,7 +214,7 @@ function Cava() {
   const projeto = useEstado((s) => s.projeto);
   const irPara = useEstado((s) => s.irPara);
   const pdfsSalvos = useEstado((s) => s.pdfsSalvos);
-  const concluidas = fasesConcluidas(projeto, pdfsSalvos);
+  const concluidas = fasesConcluidas(projeto, pdfsSalvos, problemasDosFuros(projeto));
   const aberto = tela !== 'inicio';
 
   return (

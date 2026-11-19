@@ -113,25 +113,48 @@ export interface Calculos {
 }
 
 export function calcularTudo(projeto: Projeto): Calculos {
+  return calcular(projeto).calculos;
+}
+
+/** Último cálculo, chaveado pela identidade do projeto (imutável): todos os consumidores dividem uma só validação O(n²). */
+let ultimo: { projeto: Projeto; calculos: Calculos; problemasFuros: Problema[] } | null = null;
+
+export function calcularTudoCacheado(projeto: Projeto): Calculos {
+  return calcularCacheado(projeto).calculos;
+}
+
+/** `validarFuros` do projeto (sem os problemas de parâmetros), do mesmo cache. */
+export function problemasDosFuros(projeto: Projeto): Problema[] {
+  return calcularCacheado(projeto).problemasFuros;
+}
+
+function calcularCacheado(projeto: Projeto) {
+  if (ultimo?.projeto !== projeto) ultimo = { projeto, ...calcular(projeto) };
+  return ultimo;
+}
+
+function calcular(projeto: Projeto): { calculos: Calculos; problemasFuros: Problema[] } {
   const { furos, fogo, poligonoFogo } = projeto;
+  const problemasFuros = validarFuros(furos, fogo);
   const profundidades = furos.map((f) => profundidadeObjetiva(f, fogo));
   const comPosicao = furos.filter((f) => Number.isFinite(f.norte) && Number.isFinite(f.leste));
-  return {
+  const calculos: Calculos = {
     tipos: furos.map((f) => classificarFuro(f.nome)),
     alturas: furos.map((f) => alturaVertical(f, fogo)),
     inclinacoes: furos.map((f) => inclinacaoDoFuro(f, fogo)),
     profundidades,
     totais: calcularTotais(furos, fogo),
-    problemas: [...validarFuros(furos, fogo), ...validarParametros(fogo)],
+    problemas: [...problemasFuros, ...validarParametros(fogo)],
     conferencia: furos.map((f, i) => conferirFuro(profundidades[i], f.perf, f.desmonte, fogo.tolerancia)),
     poligono: poligonoFogo.automatico
       ? poligonoAutomatico(comPosicao, folgaPadrao(fogo.malha))
       : poligonoFogo.vertices,
   };
+  return { calculos, problemasFuros };
 }
 
 /** Derivados do projeto aberto; recalculados só quando o projeto muda. */
 export function useCalculos(): Calculos {
   const projeto = useEstado((s) => s.projeto);
-  return useMemo(() => calcularTudo(projeto), [projeto]);
+  return useMemo(() => calcularTudoCacheado(projeto), [projeto]);
 }
