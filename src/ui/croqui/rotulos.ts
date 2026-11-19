@@ -57,9 +57,9 @@ export function larguraTextoMm(texto: string, pt: number, negrito = false): numb
 
 export const furoValido = (f: Pick<Furo, 'norte' | 'leste'>) => Number.isFinite(f.norte) && Number.isFinite(f.leste);
 
-/** Profundidade com uma casa em pt-BR ("10,9"); só apresentação, o valor já vem arredondado do core. */
+/** Profundidade com uma casa em pt-BR ("10,9"); só apresentação, o valor já vem arredondado do core. Sem valor (NaN): "—". */
 export const formatarProfundidade = (m: number) =>
-  m.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  Number.isFinite(m) ? m.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : '—';
 
 export function origemFuros(furos: PontoUTM[]): Origem | null {
   const validos = furos.filter(furoValido);

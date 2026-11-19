@@ -35,6 +35,14 @@ describe('posicionarRotulos', () => {
     expect(rotulos.filter((r) => r.texto === '10,9').length).toBeGreaterThan(0);
   });
 
+  it('profundidade NaN (inclinação inválida) escreve "—" no rótulo, nunca "NaN"', () => {
+    const rotulos = posicionarRotulos(doisFuros(4), [NaN, 10.9], 500, ESTILO_PADRAO);
+    expect(rotulos.some((r) => r.texto.includes('NaN'))).toBe(false);
+    const prof1 = rotulos.find((r) => r.indice === 0 && r.tipo === 'prof');
+    expect(prof1?.texto).toBe('—');
+    expect(rotulos.find((r) => r.indice === 1 && r.tipo === 'prof')?.texto).toBe('10,9');
+  });
+
   it('o nome fica acima do símbolo e a profundidade abaixo', () => {
     const [nome, prof] = posicionarRotulos([doisFuros(4)[0]], [10.9], 500, ESTILO_PADRAO);
     expect(nome.texto).toBe('1');
