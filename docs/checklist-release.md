@@ -21,12 +21,15 @@ Faça numa máquina Windows limpa (ou máquina virtual), com o instalador baixad
 - [ ] Copiar colunas Furo, Norte, Leste e Cota do Excel e colar com Ctrl+V. Os furos aparecem com tipo e profundidade.
 - [ ] No gabarito, o total é 335,6 m para 34 furos com 0° nos três blocos.
 - [ ] **Importar CSV/Excel** lê um CSV e um XLSX.
+- [ ] Digitar `1.250` numa célula (ou num campo da fase 1-1) é **recusado** com a mensagem `"1.250" é ambíguo: escreva 1250 ou 1,25.`, e `1.250,00` e `311,45` continuam aceitos.
 
 ## Mapa
 
 - [ ] O mapa mostra furos e polígono. Zoom, arraste e vértices do polígono funcionam.
 - [ ] **Carregar imagem…** com um **GeoTIFF real** em SIRGAS 2000 / UTM do mesmo fuso alinha sozinho.
 - [ ] Um GeoTIFF em outro EPSG mostra o alerta e não sobrepõe a imagem.
+- [ ] Um GeoTIFF em **WGS 84 / UTM** do mesmo fuso do fogo (EPSG 32720, 32721 ou 32722) é aceito, com o aviso "A imagem está em WGS 84 / UTM ...", e a imagem é sobreposta.
+- [ ] Um **ortomosaico real grande (mais de 200 MB)** abre sem travar a janela, aparece alinhado e o croqui sai com ele de fundo.
 - [ ] Uma foto JPG ou PNG com 3 pontos de controle mostra o RMS.
 
 ## Medição e PDFs

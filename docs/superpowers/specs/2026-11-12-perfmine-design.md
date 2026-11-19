@@ -68,11 +68,11 @@ Estado da interface: um único store (Zustand) com o `Projeto` aberto + flag "al
 
 ## 5. Modelo de dados — arquivo `.perf`
 
-JSON UTF-8, extensão `.perf`, com `versao` para migração.
+JSON UTF-8, extensão `.perf`, com `versao` para migração. A versão atual é **2** (inclinação por bloco, ver `2026-11-17-inclinacao-furos-design.md`); arquivos `versao: 1` abrem migrados com 0° nos três blocos, e versão maior que 2 dá o erro `versao_futura`.
 
 ```ts
 interface Projeto {
-  versao: 1;
+  versao: 2;
   fogo: {
     numero: string;            // "N° do Fogo"
     poligono: string;          // ex.: "RF - 07"
@@ -84,8 +84,9 @@ interface Projeto {
     cotaObjetiva: number;      // m
     alturaBanco: number;       // m
     malha: { afastamento: number; espacamento: number };  // m
-    producao: { diametroPol: number; subfuracao: number };
-    amortecimento: { diametroPol: number; subfuracao: number; espacamento: number };
+    producao: { diametroPol: number; subfuracao: number; inclinacao: number };      // inclinacao: graus a partir da vertical, 0 ≤ i < 45
+    amortecimento: { diametroPol: number; subfuracao: number; espacamento: number; inclinacao: number };
+    regularizacao: { inclinacao: number };  // vale para RC e RB
     tolerancia: number;        // m, padrão 0.5
   };
   furos: Array<{

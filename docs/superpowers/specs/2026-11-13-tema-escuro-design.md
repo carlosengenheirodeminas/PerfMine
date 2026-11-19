@@ -2,7 +2,7 @@
 
 - **Data:** 2026-11-13
 - **Pedido de:** Prof. Carlos Eduardo (Cadu)
-- **Status:** aguardando aprovação
+- **Status:** aprovado pelo autor (Cadu) em 2026-11-13
 - **Complementa:** `2026-11-12-perfmine-design.md` (seção 11) e `docs/design/identidade-visual.md`
 
 ## Intenção

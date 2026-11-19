@@ -2,7 +2,7 @@
 
 - **Data:** 2026-11-16
 - **Pedido de:** Prof. Carlos Eduardo (Cadu), após a verificação da Tarefa 14
-- **Status:** aguardando aprovação
+- **Status:** aprovado pelo autor (Cadu) em 2026-11-16
 - **Complementa:** `2026-11-12-perfmine-design.md` seção 10.2 (sem mudar a regra: nome **e** profundidade objetiva junto de cada furo, nenhum rótulo sobreposto)
 
 ## Intenção
