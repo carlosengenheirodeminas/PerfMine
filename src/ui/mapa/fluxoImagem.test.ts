@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { writeArrayBuffer } from 'geotiff';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../plataforma/arquivos', () => ({
@@ -144,5 +145,37 @@ describe('alinhamento em andamento não vaza para outro fogo', () => {
     usarComoFoto('C:\\antiga\\foto.jpg');
     useEstado.getState().irPara('furos');
     expect(useFluxoImagem.getState().alinhar).toBeNull();
+  });
+});
+
+describe('GeoTIFF em WGS 84 / UTM do mesmo fuso', () => {
+  const tiff = (epsg: number) =>
+    writeArrayBuffer(new Uint8Array(100), {
+      width: 10,
+      height: 10,
+      ModelPixelScale: [0.5, 0.5, 0],
+      ModelTiepoint: [0, 0, 0, 600000, 8273200, 0],
+      ProjectedCSTypeGeoKey: epsg,
+    }) as ArrayBuffer;
+  const AVISO =
+    'A imagem está em WGS 84 / UTM 21S. O PerfMine a usa como SIRGAS 2000 / UTM 21S: a diferença entre os dois é de poucos centímetros.';
+
+  it('carregar imagem nova: entra como GeoTIFF e mostra o aviso (não bloqueia)', async () => {
+    useEstado.setState({ projeto: projetoComImagem(undefined) });
+    vi.mocked(escolherImagem).mockResolvedValue('C:\\d\\orto_wgs84.tif');
+    vi.mocked(lerBinario).mockResolvedValue(tiff(32721));
+    await carregarImagemNova();
+    expect(useEstado.getState().projeto.imagem).toMatchObject({ caminho: 'C:\\d\\orto_wgs84.tif', tipo: 'geotiff' });
+    const m = useMensagens.getState().mensagem!;
+    expect(m.tipo).toBe('info');
+    expect(m.texto).toBe(AVISO);
+  });
+
+  it('ao abrir um .perf com essa imagem, o aviso aparece e o fogo abre', async () => {
+    const proj = projetoComImagem({ caminho: 'C:\\d\\orto_wgs84.tif', tipo: 'geotiff', opacidade: 0.8 });
+    vi.mocked(abrirProjeto).mockResolvedValue({ caminho: 'C:\\f.perf', projeto: proj });
+    vi.mocked(lerBinario).mockResolvedValue(tiff(32721));
+    await abrirFogo('C:\\f.perf');
+    expect(useMensagens.getState().mensagem?.texto).toBe(AVISO);
   });
 });

@@ -112,6 +112,23 @@ function conversor8Bits(valores: ArrayLike<number>, n: number, bits: number, for
   return (v) => v;
 }
 
+/** Fuso UTM sul de cada EPSG aceito: SIRGAS 2000 (3198x) e WGS 84 (3272x) do mesmo fuso. */
+const FUSO_DO_EPSG: Record<number, '20S' | '21S' | '22S'> = {
+  31980: '20S', 31981: '21S', 31982: '22S',
+  32720: '20S', 32721: '21S', 32722: '22S',
+};
+
+export function fusoDoEpsg(epsg: number | null): '20S' | '21S' | '22S' | null {
+  return epsg === null ? null : (FUSO_DO_EPSG[epsg] ?? null);
+}
+
+/** WGS 84 / UTM sul (32720 a 32722): aceito como o SIRGAS 2000 do mesmo fuso, com aviso. */
+export function ehWgs84Utm(epsg: number | null): boolean {
+  return epsg !== null && epsg >= 32720 && epsg <= 32722;
+}
+
+/** Mesmo fuso do fogo (SIRGAS 2000 ou WGS 84 / UTM). Sem reprojeção: outro fuso ou outro sistema é incompatível. */
 export function compativelComFogo(info: InfoGeoTiff, epsgFogo: Epsg): boolean {
-  return info.epsg === epsgFogo;
+  const fuso = fusoDoEpsg(info.epsg);
+  return fuso !== null && fuso === fusoDoEpsg(epsgFogo);
 }

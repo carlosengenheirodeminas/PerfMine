@@ -187,7 +187,7 @@ Medição negativa é rejeitada na digitação ("A profundidade não pode ser ne
 Envoltória convexa dos furos, expandida para fora em `0,5 × max(afastamento, espaçamento)` com cantos chanfrados. Vértices editáveis por arraste (passa `automatico = false`); botão "Recalcular polígono" volta ao automático. Área pela fórmula de Gauss (shoelace).
 
 ### 8.2 GeoTIFF
-Lido com `geotiff.js`: transformação a partir de ModelTiepoint + ModelPixelScale (ou ModelTransformation) e EPSG pelas GeoKeys. Se o EPSG for diferente do fuso do fogo → alerta e a imagem não é sobreposta. Ortomosaicos grandes: usar overview interno ou reamostrar para no máximo ~4096 px no maior lado, apenas para exibição.
+Lido com `geotiff.js`: transformação a partir de ModelTiepoint + ModelPixelScale (ou ModelTransformation) e EPSG pelas GeoKeys. Se o EPSG for diferente do fuso do fogo → alerta e a imagem não é sobreposta. **Exceção (decisão do Cadu, 2026-11-18):** GeoTIFF em WGS 84 / UTM sul (EPSG 32720, 32721 e 32722) é aceito como equivalente a 31980, 31981 e 31982 **do mesmo fuso**, com o aviso `A imagem está em WGS 84 / UTM ${fuso}. O PerfMine a usa como SIRGAS 2000 / UTM ${fuso}: a diferença entre os dois é de poucos centímetros.` Fuso diferente continua recusado com a mensagem de sempre. Não há reprojeção. Ortomosaicos grandes: usar overview interno ou reamostrar para no máximo ~4096 px no maior lado, apenas para exibição.
 
 ### 8.3 Foto comum (pontos de controle)
 Modo alinhamento: o usuário clica num ponto da foto e associa a um furo da lista ou digita Norte/Leste. Com ≥ 2 pontos, ajuste de semelhança (escala, rotação, translação) por mínimos quadrados; com ≥ 3 pontos, mostra o erro RMS em metros e o resíduo de cada ponto. Recomenda-se ≥ 3 pontos bem distribuídos.

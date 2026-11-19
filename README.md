@@ -81,7 +81,7 @@ O status de cada furo usa a primeira regra que se aplicar, com cor e letra:
 
 - **Furos:** colar do Excel (Ctrl+V), ou importar arquivos CSV, TXT, XLSX, XLSM e XLS. As colunas são reconhecidas pelo título (Furo ou Nome, Norte, Leste, Cota), em qualquer ordem. Sem título, vale a ordem Furo, Norte, Leste, Cota.
 - **Coordenadas:** SIRGAS 2000 / UTM, fusos 20S (EPSG 31980), 21S (EPSG 31981, o padrão) ou 22S (EPSG 31982).
-- **Imagem de drone, opção 1, GeoTIFF:** o programa alinha sozinho. Ele **não converte** de um sistema de coordenadas para outro: se o EPSG do arquivo for diferente do fuso do fogo, avisa e não mostra a imagem. Nesse caso, use o arquivo como foto comum.
+- **Imagem de drone, opção 1, GeoTIFF:** o programa alinha sozinho. Ele **não converte** de um sistema de coordenadas para outro: se o EPSG do arquivo for diferente do fuso do fogo, avisa e não mostra a imagem. Nesse caso, use o arquivo como foto comum. Imagem em WGS 84 / UTM (EPSG 32720, 32721 ou 32722) do mesmo fuso é aceita com um aviso, porque a diferença para o SIRGAS 2000 é de poucos centímetros.
 - **Imagem de drone, opção 2, JPG ou PNG:** marque pelo menos 2 pontos na foto e diga a que furo (ou a que Norte/Leste) cada um corresponde. Com 3 pontos ou mais, o programa mostra o erro **RMS** em metros. Quanto menor, melhor o alinhamento. Use 3 ou mais pontos bem espalhados.
 - **Números** podem ser digitados no formato brasileiro, como `8.273.100,50`.
   Um número com um só ponto e exatamente três dígitos depois dele, como `1.250`, é **ambíguo** (pode ser 1250 ou 1,25) e o programa o recusa e pede que você escreva `1250` ou `1,25`. Valores como `311.45`, `1.250,00` e `8.273.100,50` continuam aceitos.

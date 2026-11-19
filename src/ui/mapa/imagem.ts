@@ -1,5 +1,5 @@
 import type { Epsg, PontoControle, PontoUTM } from '../../core/tipos';
-import { compativelComFogo, lerInfoGeoTiff } from '../../geo/geotiff';
+import { compativelComFogo, ehWgs84Utm, fusoDoEpsg, lerInfoGeoTiff } from '../../geo/geotiff';
 import type { InfoGeoTiff } from '../../geo/geotiff';
 import { ajustarSemelhanca, escalaMetrosPorPixel, pixelParaUTM, utmParaPixel } from '../../geo/transformacao';
 import type { ResultadoAjuste, Semelhanca } from '../../geo/transformacao';
@@ -50,12 +50,12 @@ export function matrizSvg(mapa: Mapeamento, quadro: Quadro): string {
 export const pixelDoFuroGeoTiff = (mapa: Mapeamento, furo: PontoUTM) => mapa.utmParaPixel(furo);
 export const pixelDoFuroFoto = (t: Semelhanca, furo: PontoUTM) => utmParaPixel(t, furo);
 
-const ZONAS: Record<number, string> = { 31980: '20S', 31981: '21S', 31982: '22S' };
+const ZONAS: Record<number, string> = { 31980: '20S', 31981: '21S', 31982: '22S', 32720: '20S', 32721: '21S', 32722: '22S' };
 const nomeEpsg = (e: number) => (ZONAS[e] ? `EPSG ${e} (${ZONAS[e]})` : `EPSG ${e}`);
 const nomeFogo = (e: Epsg) => `${e} (${ZONAS[e]})`;
 
 export type AnaliseGeoTiff =
-  | { situacao: 'ok'; info: InfoGeoTiff }
+  | { situacao: 'ok'; info: InfoGeoTiff; /** WGS 84 / UTM aceito como SIRGAS 2000 do mesmo fuso */ aviso?: string }
   | { situacao: 'epsg-diferente' | 'sem-georreferencia'; mensagem: string };
 
 /** Lê só o cabeçalho do GeoTIFF e decide se ele pode ser sobreposto ao fogo. */
@@ -82,6 +82,14 @@ export async function analisarGeoTiff(buf: ArrayBuffer, epsgFogo: Epsg): Promise
     return {
       situacao: 'epsg-diferente',
       mensagem: `A imagem está em ${nomeEpsg(info.epsg)} e o fogo em ${nomeFogo(epsgFogo)}. O PerfMine não reprojeta imagens: exporte o ortomosaico no fuso do fogo ou use-a como foto comum, com pontos de controle.`,
+    };
+  }
+  if (ehWgs84Utm(info.epsg)) {
+    const fuso = fusoDoEpsg(info.epsg);
+    return {
+      situacao: 'ok',
+      info,
+      aviso: `A imagem está em WGS 84 / UTM ${fuso}. O PerfMine a usa como SIRGAS 2000 / UTM ${fuso}: a diferença entre os dois é de poucos centímetros.`,
     };
   }
   return { situacao: 'ok', info };

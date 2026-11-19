@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest';
 import { writeArrayBuffer } from 'geotiff';
-import { lerInfoGeoTiff, rasterParaExibicao, compativelComFogo } from './geotiff';
+import { lerInfoGeoTiff, rasterParaExibicao, compativelComFogo, ehWgs84Utm, fusoDoEpsg } from './geotiff';
 
 // Em ambiente node não existe ImageData: polyfill mínimo, só para o teste.
 if (typeof (globalThis as { ImageData?: unknown }).ImageData === 'undefined') {
@@ -46,6 +46,36 @@ describe('lerInfoGeoTiff', () => {
     const info = await lerInfoGeoTiff(buf);
     expect(info.epsg).toBe(4326);
     expect(compativelComFogo(info, 31981)).toBe(false);
+  });
+});
+
+describe('WGS 84 / UTM equivalente ao SIRGAS 2000 do mesmo fuso', () => {
+  const info = (epsg: number | null) => ({ epsg, largura: 1, altura: 1, origem: { leste: 0, norte: 0 }, pixelX: 1, pixelY: 1 });
+
+  it.each([
+    [32720, 31980],
+    [32721, 31981],
+    [32722, 31982],
+  ] as const)('EPSG %s é compatível com o fogo em %s', (imagem, fogo) => {
+    expect(compativelComFogo(info(imagem), fogo)).toBe(true);
+    expect(ehWgs84Utm(imagem)).toBe(true);
+  });
+
+  it.each([
+    [32720, 31981],
+    [32721, 31982],
+    [32722, 31980],
+    [32719, 31981],
+    [32723, 31981],
+    [null, 31981],
+  ] as const)('EPSG %s NÃO é compatível com o fogo em %s (outro fuso ou sistema)', (imagem, fogo) => {
+    expect(compativelComFogo(info(imagem), fogo)).toBe(false);
+  });
+
+  it('SIRGAS 2000 não é tratado como WGS 84, e o fuso sai do EPSG', () => {
+    expect(ehWgs84Utm(31981)).toBe(false);
+    expect(ehWgs84Utm(null)).toBe(false);
+    expect([31980, 32721, 31982, 4326, null].map(fusoDoEpsg)).toEqual(['20S', '21S', '22S', null, null]);
   });
 });
 

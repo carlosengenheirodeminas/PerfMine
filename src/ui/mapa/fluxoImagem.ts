@@ -68,6 +68,7 @@ export async function verificarImagemSalva(): Promise<void> {
   if (img.tipo === 'geotiff') {
     const r = await analisarGeoTiff(bytes, projeto.fogo.fusoEpsg);
     if (r.situacao !== 'ok') avisarProblemaGeoTiff(img.caminho, r.mensagem);
+    else if (r.aviso) useMensagens.getState().avisar({ tipo: 'info', texto: r.aviso });
   }
 }
 
@@ -108,6 +109,7 @@ export async function carregarImagemNova(): Promise<void> {
   }
   useMensagens.getState().limpar();
   definirImagem({ caminho, tipo: 'geotiff', opacidade: OPACIDADE_PADRAO });
+  if (r.aviso) useMensagens.getState().avisar({ tipo: 'info', texto: r.aviso });
 }
 
 export async function removerImagem(): Promise<void> {

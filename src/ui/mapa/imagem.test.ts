@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import malha from '../../../tests/fixtures/malha-4x6-60furos.json';
 import type { PontoControle } from '../../core/tipos';
+import { writeArrayBuffer } from 'geotiff';
 import { compativelComFogo, lerInfoGeoTiff, rasterParaExibicao } from '../../geo/geotiff';
 import { ajustarSemelhanca, escalaMetrosPorPixel } from '../../geo/transformacao';
 import { lerNumeroBR } from '../../saidas/importacao';
@@ -175,6 +176,50 @@ describe('GeoTIFF em 22S (alerta)', () => {
   it('arquivo sem georreferência sugere usar como foto comum', async () => {
     const r = await analisarGeoTiff(new ArrayBuffer(8), 31981);
     expect(r.situacao).toBe('sem-georreferencia');
+  });
+});
+
+describe('GeoTIFF em WGS 84 / UTM', () => {
+  const tiff = (epsg: number) =>
+    writeArrayBuffer(new Uint8Array(100), {
+      width: 10,
+      height: 10,
+      ModelPixelScale: [0.5, 0.5, 0],
+      ModelTiepoint: [0, 0, 0, 600000, 8273200, 0],
+      ProjectedCSTypeGeoKey: epsg,
+    }) as ArrayBuffer;
+
+  it('32721 com o fogo em 21S: aceito, com o aviso de que é tratado como SIRGAS 2000', async () => {
+    const r = await analisarGeoTiff(tiff(32721), 31981);
+    expect(r.situacao).toBe('ok');
+    if (r.situacao !== 'ok') return;
+    expect(r.aviso).toBe(
+      'A imagem está em WGS 84 / UTM 21S. O PerfMine a usa como SIRGAS 2000 / UTM 21S: a diferença entre os dois é de poucos centímetros.',
+    );
+  });
+
+  it.each([
+    [32720, 31980, '20S'],
+    [32722, 31982, '22S'],
+  ] as const)('%s com o fogo em %s: aceito no fuso %s', async (imagem, fogo, fuso) => {
+    const r = await analisarGeoTiff(tiff(imagem), fogo);
+    expect(r.situacao).toBe('ok');
+    if (r.situacao === 'ok') expect(r.aviso).toContain(`WGS 84 / UTM ${fuso}.`);
+  });
+
+  it('fuso diferente do fogo continua recusado, com a mensagem de sempre', async () => {
+    const r = await analisarGeoTiff(tiff(32722), 31981);
+    expect(r.situacao).toBe('epsg-diferente');
+    if (r.situacao === 'ok') return;
+    expect(r.mensagem).toBe(
+      'A imagem está em EPSG 32722 (22S) e o fogo em 31981 (21S). O PerfMine não reprojeta imagens: exporte o ortomosaico no fuso do fogo ou use-a como foto comum, com pontos de controle.',
+    );
+  });
+
+  it('SIRGAS 2000 no fuso do fogo continua sem aviso', async () => {
+    const r = await analisarGeoTiff(tiff(31981), 31981);
+    expect(r.situacao).toBe('ok');
+    if (r.situacao === 'ok') expect(r.aviso).toBeUndefined();
   });
 });
 
