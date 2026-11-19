@@ -2,15 +2,43 @@ import * as XLSX from 'xlsx';
 import type { Furo } from '../core/tipos';
 import { normalizarNome } from '../core/furos';
 
+/** Número que o texto escreveu de forma ambígua, com a linha (1-based) do arquivo ou da colagem. */
+export interface NumeroAmbiguo {
+  linha: number;
+  texto: string;
+}
+
 export interface ResultadoImportacao {
   furos: Furo[];
   ignoradas: number[];
+  ambiguos: NumeroAmbiguo[];
 }
 
 type Celula = string | number | boolean | Date | null | undefined;
 
-/** Lê número em formato brasileiro ou internacional. Inválido ou vazio → null. */
+const semEspacos = (texto: string) => texto.replace(/[\s   ]+/g, '');
+const PADRAO_AMBIGUO = /^([+\-−]?)(\d{1,3})\.(\d{3})$/;
+
+/**
+ * "1.250" pode ser mil duzentos e cinquenta (milhar) ou um e vinte e cinco centésimos (decimal).
+ * Só vale para UM ponto, nenhuma vírgula e exatamente 3 dígitos depois do ponto, com até 3 antes dele.
+ */
+export function numeroAmbiguo(texto: string): boolean {
+  return PADRAO_AMBIGUO.test(semEspacos(texto));
+}
+
+/** Mensagem para o número ambíguo, com o texto digitado e as duas leituras possíveis. */
+export function mensagemNumeroAmbiguo(texto: string): string {
+  const m = PADRAO_AMBIGUO.exec(semEspacos(texto));
+  if (!m) return `"${texto.trim()}" não é um número válido.`;
+  const [, sinal, inteiro, decimais] = m;
+  const aparado = decimais.replace(/0+$/, '');
+  return `"${texto.trim()}" é ambíguo: escreva ${sinal}${inteiro}${decimais} ou ${sinal}${inteiro},${aparado === '' ? '0' : aparado}.`;
+}
+
+/** Lê número em formato brasileiro ou internacional. Inválido, ambíguo ("1.250") ou vazio → null. */
 export function lerNumeroBR(texto: string): number | null {
+  if (numeroAmbiguo(texto)) return null;
   let t = texto.replace(/[\s\u00A0\u2009\u202F]+/g, '');
   if (t === '') return null;
   let sinal = 1;
@@ -97,6 +125,7 @@ const COLUNAS_POSICAO: Colunas = { nome: 0, norte: 1, leste: 2, cota: 3 };
 function processarLinhas(linhas: Celula[][]): ResultadoImportacao {
   const furos: Furo[] = [];
   const ignoradas: number[] = [];
+  const ambiguos: NumeroAmbiguo[] = [];
   const achado = acharCabecalho(linhas);
   const col = achado?.colunas ?? COLUNAS_POSICAO;
   let primeiraNaoVazia = true;
@@ -118,7 +147,8 @@ function processarLinhas(linhas: Celula[][]): ResultadoImportacao {
     } else {
       const cabecalho = primeiraNaoVazia;
       primeiraNaoVazia = false;
-      if (cabecalho && numeroDaCelula(celulas[1]) === null) {
+      const norteAmbiguo = typeof celulas[1] === 'string' && numeroAmbiguo(celulas[1]);
+      if (cabecalho && numeroDaCelula(celulas[1]) === null && !norteAmbiguo) {
         ignoradas.push(numeroLinha);
         return;
       }
@@ -127,7 +157,10 @@ function processarLinhas(linhas: Celula[][]): ResultadoImportacao {
         return;
       }
     }
-    const num = (c: Celula) => numeroDaCelula(c) ?? NaN;
+    const num = (c: Celula) => {
+      if (typeof c === 'string' && numeroAmbiguo(c)) ambiguos.push({ linha: numeroLinha, texto: c.trim() });
+      return numeroDaCelula(c) ?? NaN;
+    };
     furos.push({
       nome: normalizarNome(textoDaCelula(celulas[col.nome])),
       norte: num(celulas[col.norte]),
@@ -135,7 +168,7 @@ function processarLinhas(linhas: Celula[][]): ResultadoImportacao {
       cota: num(celulas[col.cota]),
     });
   });
-  return { furos, ignoradas };
+  return { furos, ignoradas, ambiguos };
 }
 
 function semAspas(campo: string): string {
@@ -165,7 +198,7 @@ export async function importarArquivo(nome: string, bytes: ArrayBuffer): Promise
   if (ext === '.xlsx' || ext === '.xlsm' || ext === '.xls') {
     const livro = XLSX.read(new Uint8Array(bytes), { type: 'array' });
     const planilha = livro.Sheets[livro.SheetNames[0]];
-    if (!planilha) return { furos: [], ignoradas: [] };
+    if (!planilha) return { furos: [], ignoradas: [], ambiguos: [] };
     // blankrows: true mantém a numeração das linhas do arquivo original; defval: null completa células finais vazias (como o CSV).
     const linhas = XLSX.utils.sheet_to_json<Celula[]>(planilha, { header: 1, blankrows: true, raw: true, defval: null });
     return processarLinhas(linhas);

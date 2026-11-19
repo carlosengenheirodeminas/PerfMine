@@ -8,7 +8,7 @@ import { compativelComFogo, lerInfoGeoTiff, rasterParaExibicao } from '../../geo
 import { ajustarSemelhanca, escalaMetrosPorPixel } from '../../geo/transformacao';
 import { lerNumeroBR } from '../../saidas/importacao';
 import { calcularQuadro } from '../croqui/quadro';
-import { analisarGeoTiff, mapeamentoFoto, mapeamentoGeoTiff, matrizSvg, pixelDoFuroFoto, pixelDoFuroGeoTiff } from './imagem';
+import { analisarGeoTiff, avaliarAlinhamento, mapeamentoFoto, mapeamentoGeoTiff, matrizSvg, pixelDoFuroFoto, pixelDoFuroGeoTiff } from './imagem';
 
 // Em ambiente node não existe ImageData: polyfill mínimo, só para o teste.
 if (typeof (globalThis as { ImageData?: unknown }).ImageData === 'undefined') {
@@ -175,6 +175,22 @@ describe('GeoTIFF em 22S (alerta)', () => {
   it('arquivo sem georreferência sugere usar como foto comum', async () => {
     const r = await analisarGeoTiff(new ArrayBuffer(8), 31981);
     expect(r.situacao).toBe('sem-georreferencia');
+  });
+});
+
+describe('avaliarAlinhamento: número ambíguo', () => {
+  it('Norte "1.250" e Leste "1.025" dão a mensagem de ambiguidade em vez de "número inválido"', () => {
+    const av = avaliarAlinhamento(
+      [
+        { px: 10, py: 10, furo: '', norte: '1.250', leste: '195.848,13' },
+        { px: 90, py: 90, furo: '', norte: '8.002.171,02', leste: '1.025' },
+      ],
+      [],
+    );
+    expect(av.errosCampo.map((e) => e.mensagem)).toEqual([
+      'Norte do ponto 1: "1.250" é ambíguo: escreva 1250 ou 1,25.',
+      'Leste do ponto 2: "1.025" é ambíguo: escreva 1025 ou 1,025.',
+    ]);
   });
 });
 

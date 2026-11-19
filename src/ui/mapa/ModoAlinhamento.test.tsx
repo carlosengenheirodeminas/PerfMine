@@ -89,6 +89,19 @@ describe('ModoAlinhamento', () => {
     expect((screen.getByRole('button', { name: 'Aplicar' }) as HTMLButtonElement).disabled).toBe(false);
   });
 
+  it('Leste "195.848" (sem vírgula) é ambíguo: a mensagem diz como escrever e o ajuste não é calculado', async () => {
+    const user = userEvent.setup();
+    montar();
+    clicar(100, 100);
+    clicar(500, 300);
+    await user.type(screen.getByLabelText('Norte do ponto 1'), '8.002.171,018');
+    await user.type(screen.getByLabelText('Leste do ponto 1'), '195.848');
+    await user.type(screen.getByLabelText('Norte do ponto 2'), '8.002.200,5');
+    await user.type(screen.getByLabelText('Leste do ponto 2'), '195.900,00');
+    expect(screen.getByText('Leste do ponto 1: "195.848" é ambíguo: escreva 195848 ou 195,848.')).toBeTruthy();
+    expect((screen.getByRole('button', { name: 'Aplicar' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
   it('recusa o mesmo furo em dois pontos, com mensagem específica', async () => {
     const user = userEvent.setup();
     montar();

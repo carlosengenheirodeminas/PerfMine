@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as XLSX from 'xlsx';
 import gabarito from '../../tests/fixtures/gabarito-fogo-1234.json';
-import { importarArquivo, importarTexto, lerNumeroBR } from './importacao';
+import { importarArquivo, importarTexto, lerNumeroBR, mensagemNumeroAmbiguo, numeroAmbiguo } from './importacao';
 
 describe('lerNumeroBR', () => {
   it.each([
@@ -20,6 +20,30 @@ describe('lerNumeroBR', () => {
 
   it.each([[''], ['abc'], ['1,2,3']])('%s -> null', (entrada) => {
     expect(lerNumeroBR(entrada)).toBeNull();
+  });
+
+  it.each([
+    ['1.250,00', 1250],
+    ['1250', 1250],
+    ['311.45', 311.45],
+    ['8273100.500', 8273100.5],
+    ['12.5', 12.5],
+    ['1.2500', 1.25],
+    ['1.250.000', 1250000],
+  ])('%s continua aceito -> %s', (entrada, esperado) => {
+    expect(numeroAmbiguo(entrada)).toBe(false);
+    expect(lerNumeroBR(entrada)).toBe(esperado);
+  });
+
+  it.each([['1.250'], ['1.025'], ['-2.500'], ['−2.500'], ['+999.999'], [' 1.250 ']])('%s é ambíguo e recusado', (entrada) => {
+    expect(numeroAmbiguo(entrada)).toBe(true);
+    expect(lerNumeroBR(entrada)).toBeNull();
+  });
+
+  it('a mensagem traz o texto digitado e as duas leituras possíveis', () => {
+    expect(mensagemNumeroAmbiguo('1.250')).toBe('"1.250" é ambíguo: escreva 1250 ou 1,25.');
+    expect(mensagemNumeroAmbiguo('1.025')).toBe('"1.025" é ambíguo: escreva 1025 ou 1,025.');
+    expect(mensagemNumeroAmbiguo('-2.500')).toBe('"-2.500" é ambíguo: escreva -2500 ou -2,5.');
   });
 });
 
@@ -42,6 +66,27 @@ describe('importarTexto', () => {
     const r = importarTexto('1;8273100,5;600200;31x,5');
     expect(r.furos).toHaveLength(1);
     expect(r.furos[0].cota).toBeNaN();
+    expect(r.ambiguos).toEqual([]);
+  });
+
+  it('número ambíguo ("1.250") entra como NaN e vem listado com a linha e o texto', () => {
+    const r = importarTexto('1;8273100,5;600200;311,85\n2;8273104,5;600200;1.250');
+    expect(r.furos).toHaveLength(2);
+    expect(r.furos[1].cota).toBeNaN();
+    expect(r.ambiguos).toEqual([{ linha: 2, texto: '1.250' }]);
+  });
+
+  it('XLSX: texto "1.250" é ambíguo; número 1250 não muda', async () => {
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(
+      wb,
+      XLSX.utils.aoa_to_sheet([['Furo', 'Norte', 'Leste', 'Cota'], ['1', 8273100.5, 600200, '1.250'], ['2', 8273104.5, 600200, 1250]]),
+      'P',
+    );
+    const r = await importarArquivo('x.xlsx', XLSX.write(wb, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer);
+    expect(r.furos[0].cota).toBeNaN();
+    expect(r.furos[1].cota).toBe(1250);
+    expect(r.ambiguos).toEqual([{ linha: 2, texto: '1.250' }]);
   });
 });
 

@@ -29,7 +29,7 @@
 | Sistema de coordenadas | SIRGAS 2000 / UTM. Padrão: fuso 21S (EPSG:31981). Selecionável por fogo: 20S (31980), 21S (31981), 22S (31982). |
 | Imagem de drone | GeoTIFF georreferenciado (alinhamento automático) **ou** foto comum JPG/PNG (alinhamento por ≥ 2 pontos de controle). |
 | Sem imagem | Polígono automático em torno dos furos representa a área do fogo. |
-| Conferência | Tela de Medição de campo com colunas **Perf.** (equipe de perfuração) e **Desmonte** (equipe de desmonte; antes "Britanite"). Tolerância padrão **0,5 m**, editável por fogo. |
+| Conferência | Tela de Medição de campo com colunas **Perf.** (equipe de perfuração) e **Desmonte** (equipe de desmonte; antes "Britanite"). Tolerância padrão **0,5 m**, editável por fogo, sempre **maior que zero** (a mesma regra e a mesma mensagem em Dados do fogo e na Medição). |
 | Coordenadas no papel | O PDF do croqui inclui tabela de coordenadas dos furos. |
 | Visual | Estética de plataforma 8-bit **original**, inspirada no clima dos jogos clássicos de plataforma (Super Mario) com tema de mineração. Sem personagens, logotipos, sprites ou sons da Nintendo. PDFs sóbrios em preto e branco. |
 
@@ -152,6 +152,12 @@ Arredondada a 1 casa decimal com **arredondamento compatível com Excel** (meio 
 | Furo a mais de 5 × max(afastamento, espaçamento) do furo mais próximo | aviso |
 
 Com erro, o app não gera PDFs e mostra a lista de erros clicável.
+
+### 6.5 Leitura de números digitados, colados ou importados (`lerNumeroBR`)
+
+Aceitos: `8.273.100,50`, `8273100,50`, `8273100.50`, `8,273,100.50`, `311,45`, `311.45`, `1.250,00`, `1250` e `8273100.500` (mais de 3 dígitos antes do ponto: não pode ser milhar, então o ponto é decimal).
+
+**Número ambíguo (decisão do Cadu, 2026-11-18):** texto com **um só ponto, sem vírgula**, e exatamente o padrão `^[+-−]?\d{1,3}\.\d{3}$` (ex.: `1.250`, `1.025`, `-2.500`) pode ser milhar ou decimal. É **recusado** com a mensagem `"1.250" é ambíguo: escreva 1250 ou 1,25.` (o texto digitado vai entre aspas; as duas leituras vêm do próprio texto). Vale em todos os pontos de entrada: campos de Dados do fogo, células da grade de Furos (o valor anterior fica), colagem e CSV/XLSX como texto (a linha entra com erro e a mensagem cita a linha), medição de campo e coordenadas dos pontos de controle. Números que o XLSX traz como número (não como texto) não mudam. Quando o próprio programa escreve uma coordenada para o usuário editar (ex.: Leste 195825), ele acrescenta a vírgula decimal (`195.825,0`) para não cair neste caso.
 
 ## 7. Conferência (medição de campo)
 

@@ -152,6 +152,33 @@ describe('Furos', () => {
     expect(linhasDaGrade()[1].className).toMatch(/--erro/);
   });
 
+  it('colar número ambíguo ("1.250"): a mensagem cita a linha e as duas leituras, e a linha fica com erro', () => {
+    render(<Furos />);
+    colar('1\t8273100,0\t600200,0\t311,85\n2\t8273104,5\t600200,0\t1.250');
+    const m = useMensagens.getState().mensagem;
+    expect(m?.tipo).toBe('erro');
+    expect(m?.texto).toContain('Linha 2: "1.250" é ambíguo: escreva 1250 ou 1,25.');
+    expect(Number.isNaN(useEstado.getState().projeto.furos[1].cota)).toBe(true);
+  });
+
+  it('digitar "1.250" na Cota: mostra a mensagem de ambiguidade e mantém o valor anterior', async () => {
+    const user = userEvent.setup();
+    carregar(furosGabarito.slice(0, 3));
+    render(<Furos />);
+    const antes = useEstado.getState().projeto.furos[1].cota;
+    const campo = screen.getByLabelText('Cota da linha 2');
+    await user.clear(campo);
+    await user.type(campo, '1.250{Enter}');
+    expect(useEstado.getState().projeto.furos[1].cota).toBe(antes);
+    expect(screen.getByRole('alert').textContent).toContain('"1.250" é ambíguo: escreva 1250 ou 1,25.');
+    // um valor válido depois limpa o aviso
+    const campo2 = screen.getByLabelText('Cota da linha 2');
+    await user.clear(campo2);
+    await user.type(campo2, '311,45{Enter}');
+    expect(useEstado.getState().projeto.furos[1].cota).toBe(311.45);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('Enter confirma a célula, normaliza o nome e vai para a linha de baixo', async () => {
     const user = userEvent.setup();
     carregar(furosGabarito.slice(0, 3));

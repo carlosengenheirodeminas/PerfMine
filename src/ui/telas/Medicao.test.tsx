@@ -130,6 +130,23 @@ describe('Medicao', () => {
     expect(furoNoEstado(0).perf).toBe(10.6);
   });
 
+  it('número ambíguo ("1.250") na profundidade e na tolerância: mensagem própria, valor anterior mantido', async () => {
+    const user = userEvent.setup();
+    render(<Medicao />);
+    await user.type(perf('1'), '10,5{Enter}');
+    await user.click(perf('1'));
+    await user.keyboard('1.250{Enter}');
+    expect(furoNoEstado(0).perf).toBe(10.5);
+    expect(perf('1').getAttribute('aria-invalid')).toBe('true');
+    expect(screen.getByText('"1.250" é ambíguo: escreva 1250 ou 1,25.')).toBeTruthy();
+    const tol = screen.getByLabelText('Tolerância') as HTMLInputElement;
+    await user.clear(tol);
+    await user.type(tol, '1.025{Enter}');
+    expect(tol.getAttribute('aria-invalid')).toBe('true');
+    expect(screen.getByText('"1.025" é ambíguo: escreva 1025 ou 1,025.')).toBeTruthy();
+    expect(useEstado.getState().projeto.fogo.tolerancia).toBe(0.5);
+  });
+
   it('Esc cancela a edição e restaura o valor salvo', async () => {
     const user = userEvent.setup();
     render(<Medicao />);

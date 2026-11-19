@@ -2,7 +2,7 @@ import { memo, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { normalizarNome, ROTULO_TIPO, ROTULO_TIPO_CURTO } from '../../core/furos';
 import type { Furo, TipoFuro } from '../../core/tipos';
-import { lerNumeroBR } from '../../saidas/importacao';
+import { lerNumeroBR, mensagemNumeroAmbiguo, numeroAmbiguo } from '../../saidas/importacao';
 import { apagarFuro, atualizarCelula } from '../acoesFuros';
 import type { ColunaFuro } from '../acoesFuros';
 import { useCalculos, useEstado } from '../estado';
@@ -83,12 +83,23 @@ interface LinhaProps {
   inclinacao: number;
   comprimento: number;
   erro: boolean;
+  /** Mensagem de número ambíguo digitado numa célula (null limpa). */
+  aoAvisar: (mensagem: string | null) => void;
 }
 
-const Linha = memo(function Linha({ furo, linha, tipo, altura, inclinacao, comprimento, erro }: LinhaProps) {
+const Linha = memo(function Linha({ furo, linha, tipo, altura, inclinacao, comprimento, erro, aoAvisar }: LinhaProps) {
   const confirmar = (coluna: ColunaFuro, texto: string) => {
-    if (coluna === 'nome') atualizarCelula(linha - 1, coluna, normalizarNome(texto));
-    else atualizarCelula(linha - 1, coluna, lerNumeroBR(texto) ?? NaN);
+    if (coluna === 'nome') {
+      atualizarCelula(linha - 1, coluna, normalizarNome(texto));
+      return;
+    }
+    if (numeroAmbiguo(texto)) {
+      // não grava: o valor anterior fica e a mensagem diz como escrever
+      aoAvisar(`Linha ${linha}: ${mensagemNumeroAmbiguo(texto)}`);
+      return;
+    }
+    aoAvisar(null);
+    atualizarCelula(linha - 1, coluna, lerNumeroBR(texto) ?? NaN);
   };
   return (
     <tr className={erro ? 'pm-furos__linha pm-furos__linha--erro' : 'pm-furos__linha'}>
@@ -140,6 +151,7 @@ const Linha = memo(function Linha({ furo, linha, tipo, altura, inclinacao, compr
 export function GradeFuros() {
   const furos = useEstado((s) => s.projeto.furos);
   const { tipos, alturas, inclinacoes, profundidades, problemas } = useCalculos();
+  const [ambiguo, setAmbiguo] = useState<string | null>(null);
 
   // Linhas com erro; nome repetido destaca todas as linhas com aquele nome.
   const linhasComErro = useMemo(() => {
@@ -166,6 +178,11 @@ export function GradeFuros() {
       role="group"
       aria-label="Grade de furos: cole aqui com Ctrl+V"
     >
+      {ambiguo && (
+        <p role="alert" className="pm-furos__ambiguo">
+          {ambiguo}
+        </p>
+      )}
       <table className="pm-furos__tabela">
         <colgroup>
           <col className="pm-furos__col-n" />
@@ -223,6 +240,7 @@ export function GradeFuros() {
               inclinacao={inclinacoes[i]}
               comprimento={profundidades[i]}
               erro={linhasComErro.has(i + 1)}
+              aoAvisar={setAmbiguo}
             />
           ))}
         </tbody>

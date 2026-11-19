@@ -200,3 +200,16 @@
     --l-prof: calc(5ch + 6px);
   }
 }
+
+/* número ambíguo digitado numa célula: a mensagem fica visível no topo da grade */
+.pm-furos__ambiguo {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0;
+  padding: 6px 10px;
+  background: color-mix(in srgb, var(--status-nao-perfurado) 18%, var(--cor-placa));
+  border-bottom: 2px solid var(--status-nao-perfurado);
+  color: var(--cor-texto);
+  font-weight: 700;
+}

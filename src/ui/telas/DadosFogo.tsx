@@ -2,7 +2,8 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type { Epsg, ParametrosFogo } from '../../core/tipos';
 import type { BlocoInclinacao } from '../../core/validacao';
 import { lerPreferencias } from '../../plataforma/arquivos';
-import { lerNumeroBR } from '../../saidas/importacao';
+import { lerNumeroBR, mensagemNumeroAmbiguo, numeroAmbiguo } from '../../saidas/importacao';
+import { lerTolerancia } from '../acoesMedicao';
 import { Campo } from '../componentes/Campo';
 import { Painel } from '../componentes/Painel';
 import { useCalculos, useEstado } from '../estado';
@@ -28,10 +29,19 @@ interface CampoNumeroProps {
   title?: string;
   className?: string;
   nota?: { nivel: 'erro' | 'aviso'; texto: string };
+  /** Regra de leitura do campo; sem ela vale qualquer número finito. */
+  ler?: (texto: string) => { ok: true; valor: number } | { ok: false; erro: string };
+}
+
+/** Qualquer número finito; "1.250" (ambíguo) tem mensagem própria. */
+function lerQualquerNumero(texto: string): { ok: true; valor: number } | { ok: false; erro: string } {
+  if (numeroAmbiguo(texto)) return { ok: false, erro: mensagemNumeroAmbiguo(texto) };
+  const n = lerNumeroBR(texto);
+  return n === null || !Number.isFinite(n) ? { ok: false, erro: MSG_NUMERO } : { ok: true, valor: n };
 }
 
 /** Mantém o texto digitado; só números válidos chegam ao estado. */
-function CampoNumero({ rotulo, unidade, valor, aoMudar, id, title, className, nota }: CampoNumeroProps) {
+function CampoNumero({ rotulo, unidade, valor, aoMudar, id, title, className, nota, ler = lerQualquerNumero }: CampoNumeroProps) {
   const [texto, setTexto] = useState(() => formatar(valor));
   const [erro, setErro] = useState<string | undefined>();
   const ultimoEnviado = useRef(valor);
@@ -60,14 +70,14 @@ function CampoNumero({ rotulo, unidade, valor, aoMudar, id, title, className, no
       onChange={(e) => {
         const bruto = e.target.value;
         setTexto(bruto);
-        const n = lerNumeroBR(bruto);
-        if (n === null || !Number.isFinite(n)) {
-          setErro(MSG_NUMERO);
+        const leitura = ler(bruto);
+        if (!leitura.ok) {
+          setErro(leitura.erro);
           return;
         }
         setErro(undefined);
-        ultimoEnviado.current = n;
-        aoMudar(n);
+        ultimoEnviado.current = leitura.valor;
+        aoMudar(leitura.valor);
       }}
     />
   );
@@ -257,7 +267,13 @@ export function DadosFogo() {
 
         <Painel titulo="Conferência" grupo="conferencia">
           <div className="pm-dados__campos">
-            <CampoNumero rotulo="Tolerância" unidade="m" valor={fogo.tolerancia} aoMudar={(v) => atualizarFogo({ tolerancia: v })} />
+            <CampoNumero
+              rotulo="Tolerância"
+              unidade="m"
+              valor={fogo.tolerancia}
+              ler={lerTolerancia}
+              aoMudar={(v) => atualizarFogo({ tolerancia: v })}
+            />
           </div>
         </Painel>
       </div>

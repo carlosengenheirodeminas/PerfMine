@@ -65,7 +65,7 @@ src-tauri/       casca Rust mínima — sem lógica de negócio
   - prioridade do status: não medido → não perfurado → fechado/assoreado → raso → profundo → OK.
 - **Coordenadas:** SIRGAS 2000 / UTM, com EPSG 31980, 31981 (padrão) ou 31982. Sem reprojeção: se o GeoTIFF estiver em outro EPSG, alertar.
 - **Alinhamento de foto (Helmert 2D):** use `v = −py`, porque o eixo y da imagem cresce para baixo.
-- **Números no formato brasileiro** (`8.273.100,50`) sempre passam por `lerNumeroBR()`.
+- **Números no formato brasileiro** (`8.273.100,50`) sempre passam por `lerNumeroBR()`. Texto com um só ponto e três dígitos depois (`1.250`) é ambíguo e recusado com `mensagemNumeroAmbiguo()`.
 - **Litologia:** texto livre.
 - **PDFs:** preto e branco, norte para cima, A4 (A3 opcional no croqui).
 

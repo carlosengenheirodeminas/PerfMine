@@ -1,7 +1,7 @@
 import { ask } from '@tauri-apps/plugin-dialog';
 import type { Furo } from '../core/tipos';
 import { escolherPlanilha, lerBinario } from '../plataforma/arquivos';
-import { importarArquivo, importarTexto } from '../saidas/importacao';
+import { importarArquivo, importarTexto, mensagemNumeroAmbiguo } from '../saidas/importacao';
 import type { ResultadoImportacao } from '../saidas/importacao';
 import { create } from 'zustand';
 import { temErroCritico, validarFuros } from '../core/validacao';
@@ -10,6 +10,7 @@ import { tocarGatilho } from './gatilhos';
 import { useMensagens } from './mensagens';
 
 const MAX_LINHAS_LISTADAS = 15;
+const MAX_AMBIGUOS_LISTADOS = 3;
 
 /** Contador de importações bem-sucedidas: as pepitas do painel de totais piscam a cada incremento. */
 export const useImportacoes = create<{ n: number }>(() => ({ n: 0 }));
@@ -38,6 +39,11 @@ export function mensagemImportacao(r: ResultadoImportacao): string {
   if (r.ignoradas.length > 0) {
     texto += ` ${plural(r.ignoradas.length, 'Linha ignorada', 'Linhas ignoradas')}: ${listarLinhas(r.ignoradas)}.`;
   }
+  for (const a of r.ambiguos.slice(0, MAX_AMBIGUOS_LISTADOS)) {
+    texto += ` Linha ${a.linha}: ${mensagemNumeroAmbiguo(a.texto)}`;
+  }
+  const resto = r.ambiguos.length - MAX_AMBIGUOS_LISTADOS;
+  if (resto > 0) texto += ` E mais ${resto} ${plural(resto, 'número ambíguo', 'números ambíguos')}.`;
   return texto;
 }
 
@@ -58,7 +64,8 @@ function aplicar(r: ResultadoImportacao, substituir: boolean): number {
   const comErro = temErroCritico(validarFuros(furos, projeto.fogo));
   tocarGatilho(comErro ? 'erro' : 'moeda');
   definirFuros(furos);
-  avisar({ tipo: 'info', texto: mensagemImportacao(r) });
+  // número ambíguo deixa a linha com erro: a mensagem fica até ser fechada
+  avisar({ tipo: r.ambiguos.length > 0 ? 'erro' : 'info', texto: mensagemImportacao(r) });
   piscar();
   return r.furos.length;
 }

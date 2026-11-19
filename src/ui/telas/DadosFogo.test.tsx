@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -59,6 +59,37 @@ describe('DadosFogo', () => {
     await user.type(campo, 'abc');
     expect(screen.getByText('Digite um número, por exemplo 302 ou 302,5.')).toBeTruthy();
     expect(useEstado.getState().projeto.fogo.cotaObjetiva).toBe(302);
+  });
+
+  it('número ambíguo "1.250" mostra a mensagem própria e mantém o último valor válido', async () => {
+    const user = userEvent.setup();
+    render(<DadosFogo />);
+    const campo = screen.getByLabelText('Cota objetiva');
+    await user.clear(campo);
+    await user.type(campo, '302');
+    fireEvent.change(campo, { target: { value: '1.250' } });
+    expect(screen.getByText('"1.250" é ambíguo: escreva 1250 ou 1,25.')).toBeTruthy();
+    expect(screen.queryByText('Digite um número, por exemplo 302 ou 302,5.')).toBeNull();
+    expect(useEstado.getState().projeto.fogo.cotaObjetiva).toBe(302);
+  });
+
+  it('tolerância -0,5 e 0 são recusadas com a mensagem da Medição; o valor anterior fica', async () => {
+    const user = userEvent.setup();
+    render(<DadosFogo />);
+    const campo = screen.getByLabelText('Tolerância');
+    await user.clear(campo);
+    await user.type(campo, '0,3');
+    expect(useEstado.getState().projeto.fogo.tolerancia).toBe(0.3);
+    for (const t of ['-0,5', '0']) {
+      await user.clear(campo);
+      await user.type(campo, t);
+      expect(screen.getByText('Digite a tolerância em metros, maior que zero, por exemplo 0,5.')).toBeTruthy();
+      expect(useEstado.getState().projeto.fogo.tolerancia).toBe(0.3);
+    }
+    await user.clear(campo);
+    await user.type(campo, '0,8');
+    expect(screen.queryByText(/maior que zero/)).toBeNull();
+    expect(useEstado.getState().projeto.fogo.tolerancia).toBe(0.8);
   });
 
   it('Produção, Regularização (RC e RB) e Amortecimento têm o campo Inclinação (°) com 0 por padrão', () => {

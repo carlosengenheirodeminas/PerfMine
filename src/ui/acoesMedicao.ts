@@ -1,5 +1,5 @@
 import type { ResumoConferencia } from '../core/conferencia';
-import { lerNumeroBR } from '../saidas/importacao';
+import { lerNumeroBR, mensagemNumeroAmbiguo, numeroAmbiguo } from '../saidas/importacao';
 import { useEstado } from './estado';
 
 export const MSG_PROFUNDIDADE = 'Digite a profundidade em metros, por exemplo 10,5.';
@@ -14,6 +14,7 @@ export type LeituraMedicao = { ok: true; valor: number | null } | { ok: false; e
 export function lerMedicao(texto: string): LeituraMedicao {
   if (texto.trim() === '') return { ok: true, valor: null };
   const n = lerNumeroBR(texto);
+  if (numeroAmbiguo(texto)) return { ok: false, erro: mensagemNumeroAmbiguo(texto) };
   if (n === null || !Number.isFinite(n)) return { ok: false, erro: MSG_PROFUNDIDADE };
   if (n < 0) return { ok: false, erro: MSG_NEGATIVA };
   return { ok: true, valor: n };
@@ -21,8 +22,10 @@ export function lerMedicao(texto: string): LeituraMedicao {
 
 export type LeituraTolerancia = { ok: true; valor: number } | { ok: false; erro: string };
 
+/** Tolerância da conferência: número maior que zero. Usada na Medição e em Dados do fogo. */
 export function lerTolerancia(texto: string): LeituraTolerancia {
   const n = lerNumeroBR(texto);
+  if (numeroAmbiguo(texto)) return { ok: false, erro: mensagemNumeroAmbiguo(texto) };
   if (n === null || !Number.isFinite(n) || n <= 0) return { ok: false, erro: MSG_TOLERANCIA };
   return { ok: true, valor: n };
 }

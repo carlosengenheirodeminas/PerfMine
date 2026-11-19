@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent, PointerEvent } from 'react';
 import type { Furo, PontoControle } from '../../core/tipos';
+import { numeroAmbiguo } from '../../saidas/importacao';
 import { Botao } from '../componentes/Botao';
 import { Painel } from '../componentes/Painel';
 import { furoValido } from '../croqui/rotulos';
@@ -23,7 +24,11 @@ interface Props {
 
 const RAIO_MARCA_PX = 8;
 const LIMITE_ARRASTE_PX = 4;
-const formatarCoordenada = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 3 });
+/** Texto que volta a ser lido por lerNumeroBR: "195.825" (leste inteiro) seria ambíguo, então ganha a vírgula ("195.825,0"). */
+function formatarCoordenada(n: number): string {
+  const texto = n.toLocaleString('pt-BR', { maximumFractionDigits: 3 });
+  return numeroAmbiguo(texto) ? n.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 3 }) : texto;
+}
 
 function deControle(p: PontoControle, furos: Furo[]): PontoEditavel {
   const existe = p.furo !== undefined && furos.some((f) => f.nome === p.furo);

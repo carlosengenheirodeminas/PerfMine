@@ -3,7 +3,7 @@ import { compativelComFogo, lerInfoGeoTiff } from '../../geo/geotiff';
 import type { InfoGeoTiff } from '../../geo/geotiff';
 import { ajustarSemelhanca, escalaMetrosPorPixel, pixelParaUTM, utmParaPixel } from '../../geo/transformacao';
 import type { ResultadoAjuste, Semelhanca } from '../../geo/transformacao';
-import { lerNumeroBR } from '../../saidas/importacao';
+import { lerNumeroBR, mensagemNumeroAmbiguo, numeroAmbiguo } from '../../saidas/importacao';
 import type { Quadro } from '../croqui/quadro';
 
 /** Relação entre os pixels da imagem exibida e o UTM. Pixel (0, 0) = canto superior esquerdo; py cresce para baixo. */
@@ -147,10 +147,12 @@ export function avaliarAlinhamento(
     const norte = p.norte.trim() === '' ? undefined : lerNumeroBR(p.norte);
     const leste = p.leste.trim() === '' ? undefined : lerNumeroBR(p.leste);
     if (norte === null || (norte !== undefined && !Number.isFinite(norte))) {
-      errosCampo.push({ indice: i, campo: 'norte', mensagem: `Norte do ponto ${n}: número inválido. Use o formato 8.002.171,02.` });
+      const motivo = numeroAmbiguo(p.norte) ? mensagemNumeroAmbiguo(p.norte) : 'número inválido. Use o formato 8.002.171,02.';
+      errosCampo.push({ indice: i, campo: 'norte', mensagem: `Norte do ponto ${n}: ${motivo}` });
     }
     if (leste === null || (leste !== undefined && !Number.isFinite(leste))) {
-      errosCampo.push({ indice: i, campo: 'leste', mensagem: `Leste do ponto ${n}: número inválido. Use o formato 195.848,13.` });
+      const motivo = numeroAmbiguo(p.leste) ? mensagemNumeroAmbiguo(p.leste) : 'número inválido. Use o formato 195.848,13.';
+      errosCampo.push({ indice: i, campo: 'leste', mensagem: `Leste do ponto ${n}: ${motivo}` });
     }
     if (typeof norte === 'number' && typeof leste === 'number' && Number.isFinite(norte) && Number.isFinite(leste)) {
       controle.push({ px: p.px, py: p.py, norte, leste });
