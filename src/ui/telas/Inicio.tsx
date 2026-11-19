@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { lerPreferencias } from '../../plataforma/arquivos';
 import { abrirFogo, novoFogo } from '../acoes';
 import { Botao } from '../componentes/Botao';
@@ -13,15 +13,25 @@ function nomeDoArquivo(caminho: string): string {
 export function Inicio() {
   const [recentes, setRecentes] = useState<string[]>([]);
 
-  useEffect(() => {
-    let ativo = true;
+  const ativo = useRef(true);
+  const recarregar = () =>
     lerPreferencias()
-      .then((p) => ativo && setRecentes(p.recentes))
+      .then((p) => ativo.current && setRecentes(p.recentes))
       .catch(() => undefined);
+
+  useEffect(() => {
+    ativo.current = true;
+    void recarregar();
     return () => {
-      ativo = false;
+      ativo.current = false;
     };
   }, []);
+
+  // Fogo apagado ou movido sai da lista de recentes: relê depois de tentar abrir.
+  const abrirRecente = async (caminho: string) => {
+    await abrirFogo(caminho);
+    void recarregar();
+  };
 
   return (
     <div className="pm-inicio">
@@ -44,7 +54,7 @@ export function Inicio() {
           <ul className="pm-inicio__lista">
             {recentes.map((caminho) => (
               <li key={caminho}>
-                <button type="button" className="pm-inicio__item" onClick={() => void abrirFogo(caminho)}>
+                <button type="button" className="pm-inicio__item" onClick={() => void abrirRecente(caminho)}>
                   <Pepita escala={2} />
                   <span className="pm-inicio__nome">{nomeDoArquivo(caminho)}</span>
                   <span className="pm-inicio__caminho">{caminho}</span>

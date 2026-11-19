@@ -4,6 +4,7 @@ import { appConfigDir, join } from '@tauri-apps/api/path';
 import { invoke } from '@tauri-apps/api/core';
 import { EXTENSAO_PROJETO, lerProjeto, serializarProjeto } from '../core/projeto';
 import type { Projeto } from '../core/tipos';
+import { ArquivoNaoEncontrado, indicaArquivoAusente } from './erros';
 import { adicionarRecente, normalizarPreferencias, type Preferencias } from './recentes';
 
 const FILTRO_PROJETO = { name: 'Fogo PerfMine', extensions: [EXTENSAO_PROJETO] };
@@ -55,7 +56,14 @@ export async function abrirProjeto(caminho?: string): Promise<{ caminho: string;
     if (typeof escolhido !== 'string') return null;
     alvo = escolhido;
   }
-  const projeto = lerProjeto(await readTextFile(alvo));
+  let texto: string;
+  try {
+    texto = await readTextFile(alvo);
+  } catch (e) {
+    if (indicaArquivoAusente(e)) throw new ArquivoNaoEncontrado(alvo);
+    throw e;
+  }
+  const projeto = lerProjeto(texto);
   await registrarRecente(alvo);
   return { caminho: alvo, projeto };
 }

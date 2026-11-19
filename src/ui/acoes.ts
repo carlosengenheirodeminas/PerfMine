@@ -1,6 +1,8 @@
 import { ask } from '@tauri-apps/plugin-dialog';
 import { ErroProjeto } from '../core/projeto';
 import { abrirProjeto, gravarPreferencias, lerPreferencias, salvarProjeto } from '../plataforma/arquivos';
+import { ArquivoNaoEncontrado } from '../plataforma/erros';
+import { removerRecente } from '../plataforma/recentes';
 import { useEstado } from './estado';
 import { verificarImagemSalva } from './mapa/fluxoImagem';
 import { useMensagens } from './mensagens';
@@ -51,10 +53,21 @@ export async function abrirFogo(caminho?: string): Promise<void> {
     // O fogo já está aberto; imagem ausente ou em outro fuso só gera aviso.
     await verificarImagemSalva();
   } catch (e) {
+    if (e instanceof ArquivoNaoEncontrado) await esquecerRecente(e.caminho);
     useMensagens.getState().avisar({
       tipo: 'erro',
-      texto: e instanceof ErroProjeto ? e.message : `Não foi possível abrir o arquivo: ${textoDoErro(e)}`,
+      texto: e instanceof ErroProjeto || e instanceof ArquivoNaoEncontrado ? e.message : `Não foi possível abrir o arquivo: ${textoDoErro(e)}`,
     });
+  }
+}
+
+/** Fogo apagado ou movido: sai da lista de fogos recentes (lê, tira e grava; as outras preferências ficam). */
+async function esquecerRecente(caminho: string): Promise<void> {
+  try {
+    const prefs = await lerPreferencias();
+    await gravarPreferencias({ ...prefs, recentes: removerRecente(prefs.recentes, caminho) });
+  } catch (e) {
+    console.warn('Não foi possível tirar o fogo da lista de recentes.', e);
   }
 }
 

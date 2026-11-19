@@ -20,6 +20,7 @@ import * as dialog from '@tauri-apps/plugin-dialog';
 import { invoke } from '@tauri-apps/api/core';
 import { abrirProjeto, salvarProjeto, salvarPdf, lerBinario, escolherImagem, arquivoInicial } from './arquivos';
 import { novoProjeto, serializarProjeto, ErroProjeto } from '../core/projeto';
+import { ArquivoNaoEncontrado } from './erros';
 
 const escritas = () => vi.mocked(fs.writeTextFile).mock.calls;
 const escritasPrefs = () => escritas().filter((c) => String(c[0]).includes('recentes.json'));
@@ -103,6 +104,24 @@ describe('salvarProjeto', () => {
     const prefs = escritasPrefs();
     expect(prefs.length).toBeGreaterThan(0);
     expect(JSON.parse(prefs[0][1] as string).recentes[0]).toBe('C:\\x\\a.perf');
+  });
+});
+
+describe('abrirProjeto: arquivo apagado ou movido', () => {
+  it.each([
+    ['Error', new Error('failed to open file at path: C:\\x\\a.perf with error: O sistema não pode encontrar o arquivo especificado. (os error 2)')],
+    ['texto puro do Tauri', 'failed to open file: caminho não encontrado. (os error 3)'],
+  ])('erro %s vira ArquivoNaoEncontrado com a mensagem em português', async (_, erro) => {
+    vi.mocked(fs.readTextFile).mockRejectedValue(erro);
+    const falha = await abrirProjeto('C:\\x\\a.perf').catch((e) => e);
+    expect(falha).toBeInstanceOf(ArquivoNaoEncontrado);
+    expect(falha.message).toBe('O arquivo C:\\x\\a.perf não foi encontrado. Ele foi apagado ou movido; abra-o pelo botão Abrir.');
+    expect(escritasPrefs()).toHaveLength(0); // não entra nos recentes
+  });
+
+  it('outro erro de leitura (acesso negado) continua como está', async () => {
+    vi.mocked(fs.readTextFile).mockRejectedValue(new Error('Acesso negado. (os error 5)'));
+    await expect(abrirProjeto('C:\\x\\a.perf')).rejects.not.toBeInstanceOf(ArquivoNaoEncontrado);
   });
 });
 

@@ -233,6 +233,7 @@ Barra lateral mostra as fases com indicador de concluída. Atalhos: Ctrl+S, Ctrl
 - Validação inline com mensagem objetiva ("Furo E12 repetido nas linhas 25 e 31").
 - `.perf` com versão desconhecida/maior → mensagem "arquivo criado por versão mais nova do app".
 - `.perf` corrompido → mensagem e nada é sobrescrito.
+- Fogo recente apagado ou movido → `O arquivo <caminho> não foi encontrado. Ele foi apagado ou movido; abra-o pelo botão Abrir.` e o item sai da lista de recentes.
 - Imagem não encontrada no caminho salvo → diálogo para localizar; o fogo abre mesmo sem ela.
 - GeoTIFF sem georreferência ou em outro EPSG → alerta explicativo; sugere usar como foto comum com pontos de controle.
 - Gravação atômica (grava em temporário e renomeia) para não corromper o `.perf`.

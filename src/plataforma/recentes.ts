@@ -15,6 +15,12 @@ export function adicionarRecente(lista: string[], caminho: string, max = MAX_REC
   return [caminho, ...lista.filter((c) => c.toLowerCase() !== chave)].slice(0, max);
 }
 
+/** Tira o caminho da lista (comparação sem diferenciar maiúsculas, como no Windows). */
+export function removerRecente(lista: string[], caminho: string): string[] {
+  const chave = caminho.toLowerCase();
+  return lista.filter((c) => c.toLowerCase() !== chave);
+}
+
 function listaDeTextos(valor: unknown): string[] {
   return Array.isArray(valor) ? valor.filter((v): v is string => typeof v === 'string') : [];
 }

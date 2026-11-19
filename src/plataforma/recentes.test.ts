@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { adicionarRecente, normalizarPreferencias } from './recentes';
+import { adicionarRecente, normalizarPreferencias, removerRecente } from './recentes';
 
 describe('adicionarRecente', () => {
   it('insere no topo', () => {
@@ -27,6 +27,15 @@ describe('adicionarRecente', () => {
 
   it('respeita o maximo informado', () => {
     expect(adicionarRecente(['a', 'b', 'c'], 'd', 2)).toEqual(['d', 'a']);
+  });
+});
+
+describe('removerRecente', () => {
+  it('tira o caminho, sem diferenciar maiusculas, e mantem a ordem dos demais', () => {
+    expect(removerRecente(['C:\\a.perf', 'C:\\Fogos\\B.perf', 'C:\\c.perf'], 'c:\\fogos\\b.PERF')).toEqual(['C:\\a.perf', 'C:\\c.perf']);
+  });
+  it('caminho que nao esta na lista nao muda nada', () => {
+    expect(removerRecente(['C:\\a.perf'], 'C:\\z.perf')).toEqual(['C:\\a.perf']);
   });
 });
 
