@@ -69,6 +69,19 @@ describe('validarFuros', () => {
     expect(p.some((x) => x.codigo === 'profundidade_nao_positiva')).toBe(false);
   });
 
+  it('concordância: um campo no singular, dois ou três no plural', () => {
+    const msg = (f: Furo) => validarFuros([f], fogo).find((x) => x.codigo === 'numero_invalido')?.mensagem;
+    expect(msg({ ...furo('1'), cota: NaN })).toBe(
+      'Linha 1: Cota não é número válido. Digite apenas números, com vírgula decimal.',
+    );
+    expect(msg({ ...furo('1'), norte: NaN, leste: NaN })).toBe(
+      'Linha 1: Norte e Leste não são números válidos. Digite apenas números, com vírgula decimal.',
+    );
+    expect(msg({ nome: '1', norte: NaN, leste: NaN, cota: NaN })).toBe(
+      'Linha 1: Norte, Leste e Cota não são números válidos. Digite apenas números, com vírgula decimal.',
+    );
+  });
+
   it("nome 'X9' -> fora do padrão (aviso)", () => {
     const p = validarFuros([furo('X9')], fogo);
     const v = p.find((x) => x.codigo === 'nome_fora_padrao');
@@ -126,7 +139,16 @@ describe('validarParametros (inclinação)', () => {
 
   it('mensagem de erro do amortecimento a 45°', () => {
     expect(validarParametros(com(0, 45))[0].mensagem).toBe(
-      'Inclinação do bloco Amortecimento (45°) deve ser menor que 45°.',
+      'A inclinação de Amortecimento (45°) é alta demais. Use um valor entre 0° e 45° (sem incluir 45°).',
+    );
+    expect(validarParametros(com(60))[0].mensagem).toBe(
+      'A inclinação de Produção (60°) é alta demais. Use um valor entre 0° e 45° (sem incluir 45°).',
+    );
+  });
+
+  it('mensagem de erro da inclinação negativa', () => {
+    expect(validarParametros(com(-5))[0].mensagem).toBe(
+      'A inclinação de Produção (−5°) não pode ser negativa. Use um valor entre 0° e 45° (sem incluir 45°).',
     );
   });
 

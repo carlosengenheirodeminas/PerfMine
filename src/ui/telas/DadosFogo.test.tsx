@@ -139,7 +139,7 @@ describe('DadosFogo', () => {
     const campo = within(painel).getByLabelText('Inclinação (°)');
     await user.clear(campo);
     await user.type(campo, '50');
-    const nota = within(painel).getByText(/deve ser menor que 45°/);
+    const nota = within(painel).getByText(/Use um valor entre 0° e 45° \(sem incluir 45°\)/);
     expect(nota.textContent).toMatch(/^Erro: /);
     expect(nota.className).toMatch(/--erro/);
   });
