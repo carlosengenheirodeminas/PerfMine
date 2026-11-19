@@ -8,6 +8,7 @@ import { calcularQuadro, layoutDoCroqui } from '../croqui/quadro';
 import { ESTILO_PADRAO, estiloComEscala } from '../croqui/estiloCroqui';
 import { furoValido } from '../croqui/rotulos';
 import { useCalculos, useEstado } from '../estado';
+import { escalaFonteEfetiva } from '../imprimir/regras';
 import { useCompacto } from '../useCompacto';
 import { AlinharFoto, BotoesImagem } from '../mapa/CarregarImagem';
 import { useFluxoImagem } from '../mapa/fluxoImagem';
@@ -59,7 +60,7 @@ export function Mapa() {
   const validos = useMemo(() => projeto.furos.filter(furoValido), [projeto.furos]);
   const layout = useMemo(() => layoutDoCroqui(projeto.furos, calc.poligono, 'A4'), [projeto.furos, calc.poligono]);
   const { escala, areaUtilMm: areaMm } = layout;
-  const estilo = useMemo(() => estiloComEscala(ESTILO_PADRAO, projeto.croqui.escalaFonte || 1), [projeto.croqui.escalaFonte]);
+  const estilo = useMemo(() => estiloComEscala(ESTILO_PADRAO, escalaFonteEfetiva(projeto.croqui.escalaFonte)), [projeto.croqui.escalaFonte]);
   const poligono = rascunho ?? calc.poligono;
   // O enquadramento usa só o polígono já gravado: durante o arraste ele não muda e a alça não escorrega.
   const quadro = useMemo(() => calcularQuadro(projeto.furos, calc.poligono, escala, areaMm), [projeto.furos, calc.poligono, escala, areaMm]);

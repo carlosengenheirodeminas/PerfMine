@@ -25,6 +25,20 @@ describe('Mapa', () => {
     expect(container.querySelectorAll('svg [data-furo]')).toHaveLength(34);
   });
 
+  it('escala de fonte fora da faixa (5) é limitada como no PDF: os rótulos saem com o mesmo tamanho de 1,5', () => {
+    const fonte = (escalaFonte: number) => {
+      useEstado.setState((s) => ({ projeto: { ...s.projeto, croqui: { escalaFonte } } }));
+      const { container, unmount } = render(<Mapa />);
+      const tamanho = container.querySelector('text[data-rotulo]')?.getAttribute('fontSize') ?? container.querySelector('text[data-rotulo]')?.getAttribute('font-size');
+      unmount();
+      return tamanho;
+    };
+    const limite = fonte(1.5);
+    expect(limite).toBeTruthy();
+    expect(fonte(5)).toBe(limite);
+    expect(fonte(0)).toBe(fonte(1));
+  });
+
   it('Recalcular polígono fica desabilitado no automático e habilita depois de editar', () => {
     render(<Mapa />);
     const botao = screen.getByRole('button', { name: 'Recalcular polígono' }) as HTMLButtonElement;
