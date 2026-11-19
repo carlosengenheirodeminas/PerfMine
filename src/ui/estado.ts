@@ -39,8 +39,7 @@ export interface EstadoApp {
   marcarSalvo(caminho: string): void;
   atualizarFogo(parcial: Partial<ParametrosFogo>): void;
   definirFuros(f: Furo[]): void;
-  atualizarMedicao(nome: string, campo: 'perf' | 'desmonte', valor: number | null): void;
-  /** Como atualizarMedicao, mas pela posição na lista: nomes repetidos não se confundem. */
+  /** Medição pela posição na lista: nomes repetidos não se confundem. */
   atualizarMedicaoIndice(indice: number, campo: 'perf' | 'desmonte', valor: number | null): void;
   definirPoligono(v: PontoUTM[], automatico: boolean): void;
   definirImagem(i: Projeto['imagem']): void;
@@ -71,14 +70,6 @@ export const useEstado = create<EstadoApp>((set) => ({
   atualizarFogo: (parcial) =>
     set((s) => ({ projeto: { ...s.projeto, fogo: { ...s.projeto.fogo, ...parcial } }, alterado: true })),
   definirFuros: (furos) => set((s) => ({ projeto: { ...s.projeto, furos }, alterado: true })),
-  atualizarMedicao: (nome, campo, valor) =>
-    set((s) => ({
-      projeto: {
-        ...s.projeto,
-        furos: s.projeto.furos.map((f) => (f.nome === nome ? { ...f, [campo]: valor } : f)),
-      },
-      alterado: true,
-    })),
   atualizarMedicaoIndice: (indice, campo, valor) =>
     set((s) => ({
       projeto: {

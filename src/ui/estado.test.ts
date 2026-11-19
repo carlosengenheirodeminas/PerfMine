@@ -46,15 +46,15 @@ describe('estado do app', () => {
     expect(useEstado.getState().projeto.furos).toHaveLength(1);
   });
 
-  it('atualizarMedicao altera só o furo pedido', () => {
+  it('atualizarMedicaoIndice altera só o furo da posição pedida, mesmo com nomes repetidos', () => {
     useEstado.getState().definirFuros([
       { nome: 'E1', norte: 1, leste: 2, cota: 3 },
-      { nome: 'E2', norte: 1, leste: 2, cota: 3 },
+      { nome: 'E1', norte: 1, leste: 2, cota: 3 },
     ]);
-    useEstado.getState().atualizarMedicao('E1', 'perf', 10.5);
+    useEstado.getState().atualizarMedicaoIndice(1, 'perf', 10.5);
     const [a, b] = useEstado.getState().projeto.furos;
-    expect(a.perf).toBe(10.5);
-    expect(b.perf).toBeUndefined();
+    expect(a.perf).toBeUndefined();
+    expect(b.perf).toBe(10.5);
     expect(useEstado.getState().alterado).toBe(true);
   });
 
